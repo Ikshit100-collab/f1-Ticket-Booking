@@ -1,24 +1,41 @@
 (() => {
   'use strict';
 
+  // ─── Supabase Client Initialization ───────────────────────────────
+  const cfg = window.F1_SUPABASE_CONFIG || {};
+  const sb = (window.supabase && cfg.url && cfg.publishableKey)
+    ? window.supabase.createClient(cfg.url, cfg.publishableKey)
+    : null;
+
+  const PASS_CATALOG = [
+    { id: '3day', label: '3-Day Weekend Pass', factor: 1.00, days: 'Fri – Sun' },
+    { id: 'sun',  label: 'Race Day (Sunday)',  factor: 0.72, days: 'Sun Only' },
+    { id: 'sat',  label: 'Qualifying (Saturday)', factor: 0.45, days: 'Sat Only' }
+  ];
+
+  const ADD_ON_CATALOG = [
+    { id: 'pitwalk', label: 'Pit-Lane Walk Access', price: 85 },
+    { id: 'shuttle', label: 'Circuit Shuttle Pass', price: 45 },
+    { id: 'merch',   label: 'Official Team Cap Bundle', price: 55 }
+  ];
+
   // ─── State ────────────────────────────────────────────────────────
   const state = {
     user: null,
     activeBookings: 0,
     races: [],
-    addOns: [],
-    passes: [],
+    addOns: ADD_ON_CATALOG,
+    passes: PASS_CATALOG,
+    schemaMissing: false,
     filterRegion: 'all',
     searchQuery: '',
     sortBy: 'round',
-    authTab: 'login',       // 'login' | 'register' | 'forgot' | 'reset'
+    authTab: 'login',       // 'login' | 'register' | 'forgot' | 'recovery'
     authReturnToCheckout: false,
-    authDemoCode: null,
-    authResetEmail: '',
     bookingsTab: 'upcoming',
     bookingsList: [],
     confirmCancelId: null,
-    wizard: null            // Active booking draft object
+    wizard: null
   };
 
   // ─── DOM Helpers ──────────────────────────────────────────────────
@@ -53,28 +70,224 @@
       el.style.transform = 'translateX(12px)';
       el.style.transition = 'all 0.2s ease';
       setTimeout(() => el.remove(), 220);
-    }, 3400);
+    }, 3600);
   }
 
-  async function api(path, options = {}) {
-    const opts = {
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options
+  function isMissingTableError(err) {
+    if (!err) return false;
+    const msg = String(err.message || '');
+    return err.code === 'PGRST205' || err.code === '42P01' || /schema cache/i.test(msg) || /does not exist/i.test(msg);
+  }
+
+  // ─── Data Normalizers (Postgres snake_case → UI camelCase) ────────
+  function normalizeRace(row) {
+    const bookedSeats = row.booked_seats || {};
+    let totalAvailable = 0;
+    let fromPrice = Infinity;
+    const tiers = (row.tiers || []).map((t) => {
+      const bookedArr = Array.isArray(bookedSeats[t.id]) ? bookedSeats[t.id] : [];
+      const rem = t.reserved ? Math.max(0, 32 - bookedArr.length) : Math.max(0, Number(t.remaining) || 0);
+      totalAvailable += rem;
+      if (Number(t.price) < fromPrice) fromPrice = Number(t.price);
+      return {
+        id: t.id,
+        name: t.name,
+        price: Number(t.price),
+        capacity: t.reserved ? 32 : Number(t.capacity),
+        remaining: rem,
+        reserved: Boolean(t.reserved),
+        prefix: t.prefix,
+        perks: Array.isArray(t.perks) ? t.perks : []
+      };
+    });
+
+    const status = totalAvailable === 0 ? 'SOLD OUT'
+      : totalAvailable <= 35 ? 'LIMITED'
+      : totalAvailable <= 65 ? 'FAST SELLING'
+      : 'AVAILABLE';
+
+    return {
+      id: row.id,
+      round: Number(row.round),
+      dateLabel: row.date_label,
+      isoDate: row.iso_date,
+      name: row.name,
+      city: row.city,
+      country: row.country,
+      circuit: row.circuit,
+      length: row.length,
+      laps: Number(row.laps),
+      region: row.region,
+      bookedSeats,
+      fromPrice: Number.isFinite(fromPrice) ? fromPrice : 0,
+      totalAvailable,
+      status,
+      tiers
     };
-    if (opts.body && typeof opts.body !== 'string') {
-      opts.body = JSON.stringify(opts.body);
+  }
+
+  function normalizeBooking(row) {
+    return {
+      id: row.id,
+      reference: row.reference,
+      userId: row.user_id,
+      raceId: row.race_id,
+      raceName: row.race_name,
+      circuit: row.circuit,
+      city: row.city,
+      dateLabel: row.date_label,
+      tierId: row.tier_id,
+      tierName: row.tier_name,
+      passId: row.pass_id,
+      passLabel: row.pass_label,
+      quantity: Number(row.quantity),
+      seats: Array.isArray(row.seats) ? row.seats : [],
+      addOns: Array.isArray(row.add_ons) ? row.add_ons : [],
+      promoCode: row.promo_code,
+      subtotal: Number(row.subtotal),
+      discount: Number(row.discount),
+      serviceFee: Number(row.service_fee),
+      total: Number(row.total),
+      holderName: row.holder_name,
+      holderEmail: row.holder_email,
+      holderPhone: row.holder_phone || '',
+      payment: {
+        method: row.payment_method || 'demo',
+        brand: row.payment_brand || 'Demo',
+        last4: row.payment_last4 || '0000'
+      },
+      status: row.status,
+      createdAt: row.created_at,
+      cancelledAt: row.cancelled_at
+    };
+  }
+
+  // ─── Supabase Data Helpers ────────────────────────────────────────
+  async function loadProfileForAuthUser(authUser) {
+    if (!authUser || !sb) return null;
+    const meta = authUser.user_metadata || {};
+    const fallback = {
+      id: authUser.id,
+      name: meta.name || (authUser.email ? authUser.email.split('@')[0] : 'F1 Fan'),
+      email: authUser.email || '',
+      phone: meta.phone || '',
+      country: meta.country || '',
+      favoriteDriver: meta.favorite_driver || 'George Russell #63'
+    };
+
+    try {
+      const { data, error } = await sb
+        .from('profiles')
+        .select('id, name, email, phone, country, favorite_driver')
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+      if (error) {
+        if (isMissingTableError(error)) state.schemaMissing = true;
+        return fallback;
+      }
+
+      if (data) {
+        return {
+          id: data.id,
+          name: data.name || fallback.name,
+          email: data.email || fallback.email,
+          phone: data.phone || '',
+          country: data.country || '',
+          favoriteDriver: data.favorite_driver || 'George Russell #63'
+        };
+      }
+
+      // Ensure profile row exists if trigger didn't run (e.g., pre-existing user)
+      await sb.from('profiles').upsert({
+        id: authUser.id,
+        name: fallback.name,
+        email: fallback.email,
+        phone: fallback.phone,
+        country: fallback.country,
+        favorite_driver: fallback.favoriteDriver
+      });
+    } catch {}
+    return fallback;
+  }
+
+  async function refreshActiveBookingsCount() {
+    if (!state.user || !sb) {
+      state.activeBookings = 0;
+      return;
     }
-    const res = await fetch(path, opts);
-    let data = {};
-    try { data = await res.json(); } catch {}
-    if (!res.ok) {
-      const err = new Error(data.error || `Request failed (${res.status})`);
-      err.status = res.status;
-      err.data = data;
-      throw err;
+    const { count, error } = await sb
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', state.user.id)
+      .eq('status', 'CONFIRMED');
+    if (!error && typeof count === 'number') {
+      state.activeBookings = count;
     }
-    return data;
+  }
+
+  async function fetchRaces() {
+    if (!sb) throw new Error('Supabase client is not loaded.');
+    const { data, error } = await sb
+      .from('races')
+      .select('*')
+      .order('round', { ascending: true });
+    if (error) throw error;
+    state.schemaMissing = false;
+    state.races = (data || []).map(normalizeRace);
+  }
+
+  async function fetchSeatMap(raceId, tierId) {
+    const { data, error } = await sb
+      .from('races')
+      .select('id, tiers, booked_seats')
+      .eq('id', raceId)
+      .single();
+    if (error) throw error;
+    const race = normalizeRace(data);
+    const tier = race.tiers.find((t) => t.id === tierId);
+    if (!tier) throw new Error('Ticket tier not found.');
+
+    const bookedSet = new Set(Array.isArray(race.bookedSeats[tierId]) ? race.bookedSeats[tierId] : []);
+    const seats = [];
+    if (tier.reserved) {
+      for (const row of ['A', 'B', 'C', 'D']) {
+        for (let n = 1; n <= 8; n++) {
+          const id = `${tier.prefix}-${row}${String(n).padStart(2, '0')}`;
+          seats.push({ id, row, number: n, booked: bookedSet.has(id) });
+        }
+      }
+    }
+    return {
+      raceId,
+      tierId,
+      reserved: Boolean(tier.reserved),
+      remaining: tier.remaining,
+      seats
+    };
+  }
+
+  async function validatePromoCode(code, ticketSubtotal) {
+    const clean = String(code || '').trim().toUpperCase();
+    const { data, error } = await sb
+      .from('promo_codes')
+      .select('code, type, value, min_subtotal, label, active')
+      .eq('code', clean)
+      .eq('active', true)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error(`Promo code '${clean}' is invalid or expired.`);
+    if (ticketSubtotal < Number(data.min_subtotal || 0)) {
+      throw new Error(`Code ${data.code} requires a ticket subtotal of at least $${data.min_subtotal}.`);
+    }
+    return {
+      code: data.code,
+      type: data.type,
+      value: Number(data.value),
+      minSubtotal: Number(data.min_subtotal || 0),
+      label: data.label
+    };
   }
 
   // ─── Modal Management ─────────────────────────────────────────────
@@ -107,7 +320,6 @@
       e.target.hidden = true;
       syncModalBodyFlag();
     }
-    // Close user dropdown if clicking outside
     const dd = $('user-dropdown');
     if (dd && !dd.hidden && !e.target.closest('#auth-slot')) {
       dd.hidden = true;
@@ -162,13 +374,11 @@
     drawFinder(0, size - 7);
     drawFinder(size - 7, 0);
 
-    // Timing patterns
     for (let i = 8; i < size - 8; i++) {
       matrix[6][i] = i % 2 === 0;
       matrix[i][6] = i % 2 === 0;
     }
 
-    // Seeded hash fill for data area
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) {
       h ^= text.charCodeAt(i);
@@ -199,7 +409,7 @@
     return `<svg viewBox="0 0 ${size} ${size}" width="116" height="116" fill="#050809" aria-label="Ticket QR code">${rects}</svg>`;
   }
 
-  // ─── Top Bar Auth Slot ────────────────────────────────────────────
+  // ─── Top Bar Auth Slot & Hero CTA ─────────────────────────────────
   function syncHeroAuthButton() {
     const heroBtn = $('hero-cta-auth');
     if (!heroBtn) return;
@@ -271,21 +481,20 @@
   }
 
   async function handleLogout() {
-    try {
-      await api('/api/auth/logout', { method: 'POST' });
-    } catch {}
+    if (sb) {
+      try { await sb.auth.signOut(); } catch {}
+    }
     state.user = null;
     state.activeBookings = 0;
     state.bookingsList = [];
     renderAuthSlot();
-    toast('Signed out of your Paddock account.');
+    toast('Signed out of your Supabase account.');
   }
 
-  // ─── Auth Modal ───────────────────────────────────────────────────
+  // ─── Auth Modal (Supabase Auth) ───────────────────────────────────
   function openAuthModal(tab = 'login', returnToCheckout = false) {
     state.authTab = tab;
     state.authReturnToCheckout = returnToCheckout;
-    state.authDemoCode = null;
     renderAuthModal();
     openModal('modal-auth');
   }
@@ -296,12 +505,12 @@
     const isLogin = state.authTab === 'login';
     const isReg = state.authTab === 'register';
     const isForgot = state.authTab === 'forgot';
-    const isReset = state.authTab === 'reset';
+    const isRecovery = state.authTab === 'recovery';
 
     if (isLogin) titleEl.textContent = 'Sign In to Book Tickets';
     else if (isReg) titleEl.textContent = 'Create Paddock Account';
     else if (isForgot) titleEl.textContent = 'Reset Your Password';
-    else titleEl.textContent = 'Enter Reset Code';
+    else titleEl.textContent = 'Set a New Password';
 
     const tabsHtml = (isLogin || isReg) ? `
       <div class="seg-tabs">
@@ -328,15 +537,11 @@
             </div>
             <input type="password" id="login-pw" class="bo-input" required placeholder="Enter password" autocomplete="current-password" />
           </div>
-          <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:#b4c0c6;cursor:pointer;">
-            <input type="checkbox" id="login-remember" checked style="accent-color:#00d2be;" />
-            Keep me signed in for 30 days
-          </label>
           <button type="submit" class="book-btn btn-full">Sign In</button>
         </form>
         <div class="demo-hint">
-          <span>Demo fan account: <strong style="color:#56fae5;">fan@silverarrow.f1</strong> / <strong style="color:#56fae5;">Formula1!2026</strong></span>
-          <button type="button" class="link-btn" id="btn-fill-demo">Fill demo</button>
+          <span>Powered by <strong style="color:#56fae5;">Supabase Auth</strong> · New here?</span>
+          <button type="button" class="link-btn" data-auth-tab="register">Create an account</button>
         </div>
       `;
     } else if (isReg) {
@@ -381,39 +586,24 @@
       formHtml = `
         <form id="form-forgot" class="form-grid">
           <p style="font-size:.86rem;color:#b4c0c6;line-height:1.5;">
-            Enter your account email to generate a 15-minute reset code (previewed locally since this localhost demo has no SMTP server).
+            Enter your account email and Supabase Auth will send you a secure password recovery link.
           </p>
           <div>
             <label class="field-label" for="forgot-email">Account Email</label>
-            <input type="email" id="forgot-email" class="bo-input" required placeholder="fan@silverarrow.f1" />
+            <input type="email" id="forgot-email" class="bo-input" required placeholder="you@example.com" />
           </div>
-          <button type="submit" class="book-btn btn-full">Send Reset Code</button>
+          <button type="submit" class="book-btn btn-full">Send Recovery Link</button>
           <button type="button" class="btn-secondary-dark btn-full" data-auth-tab="login">Back to Sign In</button>
         </form>
       `;
     } else {
-      const preview = state.authDemoCode
-        ? `<div class="form-info"><strong>Simulated Email Preview:</strong> Your one-time reset code is <strong style="letter-spacing:.15em;color:#fff;">${esc(state.authDemoCode)}</strong></div>`
-        : '';
       formHtml = `
-        ${preview}
-        <form id="form-reset" class="form-grid">
+        <form id="form-recovery" class="form-grid">
           <div>
-            <label class="field-label" for="reset-email">Account Email</label>
-            <input type="email" id="reset-email" class="bo-input" required value="${esc(state.authResetEmail)}" />
-          </div>
-          <div class="form-row-2">
-            <div>
-              <label class="field-label" for="reset-code">Reset Code</label>
-              <input type="text" id="reset-code" class="bo-input" required placeholder="6-char code" value="${esc(state.authDemoCode || '')}" style="text-transform:uppercase;letter-spacing:.14em;" />
-            </div>
-            <div>
-              <label class="field-label" for="reset-pw">New Password (8+)</label>
-              <input type="password" id="reset-pw" class="bo-input" required minlength="8" />
-            </div>
+            <label class="field-label" for="rec-pw">New Password (8+ chars)</label>
+            <input type="password" id="rec-pw" class="bo-input" required minlength="8" autocomplete="new-password" />
           </div>
           <button type="submit" class="book-btn btn-full">Update Password</button>
-          <button type="button" class="btn-secondary-dark btn-full" data-auth-tab="login">Cancel</button>
         </form>
       `;
     }
@@ -432,36 +622,32 @@
         state.authTab = 'forgot';
         renderAuthModal();
       });
-      $('btn-fill-demo')?.addEventListener('click', () => {
-        $('login-email').value = 'fan@silverarrow.f1';
-        $('login-pw').value = 'Formula1!2026';
-      });
       $('form-login').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!sb) { renderAuthModal('Supabase client not initialized.'); return; }
         try {
-          const data = await api('/api/auth/login', {
-            method: 'POST',
-            body: {
-              email: $('login-email').value.trim(),
-              password: $('login-pw').value,
-              remember: $('login-remember').checked
-            }
+          const { data, error } = await sb.auth.signInWithPassword({
+            email: $('login-email').value.trim(),
+            password: $('login-pw').value
           });
-          state.user = data.user;
-          state.activeBookings = data.activeBookings || 0;
+          if (error) throw error;
+
+          state.user = await loadProfileForAuthUser(data.user);
+          await refreshActiveBookingsCount();
           renderAuthSlot();
           closeModal('modal-auth');
-          toast(`Welcome back, ${data.user.name.split(' ')[0]}!`);
+          toast(`Welcome back, ${state.user.name.split(' ')[0]}!`);
+
           if (state.authReturnToCheckout && state.wizard) {
             state.authReturnToCheckout = false;
-            if (!state.wizard.holderName) state.wizard.holderName = data.user.name;
-            if (!state.wizard.holderEmail) state.wizard.holderEmail = data.user.email;
-            if (!state.wizard.holderPhone) state.wizard.holderPhone = data.user.phone || '';
+            if (!state.wizard.holderName) state.wizard.holderName = state.user.name;
+            if (!state.wizard.holderEmail) state.wizard.holderEmail = state.user.email;
+            if (!state.wizard.holderPhone) state.wizard.holderPhone = state.user.phone || '';
             state.wizard.step = 3;
             renderBookingWizard();
           }
         } catch (err) {
-          renderAuthModal(err.message);
+          renderAuthModal(err.message || 'Sign in failed.');
         }
       });
     } else if (isReg) {
@@ -473,71 +659,81 @@
       });
       $('form-register').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!sb) { renderAuthModal('Supabase client not initialized.'); return; }
         const pw = $('reg-pw').value;
         const pw2 = $('reg-pw2').value;
         if (pw !== pw2) {
           renderAuthModal('Passwords do not match.');
           return;
         }
+        const name = $('reg-name').value.trim();
+        const email = $('reg-email').value.trim();
+        const phone = $('reg-phone').value.trim();
+        const favoriteDriver = $('reg-driver').value;
+
         try {
-          const data = await api('/api/auth/register', {
-            method: 'POST',
-            body: {
-              name: $('reg-name').value.trim(),
-              email: $('reg-email').value.trim(),
-              phone: $('reg-phone').value.trim(),
-              favoriteDriver: $('reg-driver').value,
-              password: pw
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password: pw,
+            options: {
+              emailRedirectTo: window.location.origin,
+              data: {
+                name,
+                phone,
+                favorite_driver: favoriteDriver
+              }
             }
           });
-          state.user = data.user;
-          state.activeBookings = 0;
+          if (error) throw error;
+
+          if (!data.session) {
+            state.authTab = 'login';
+            renderAuthModal('', 'Account created! Please check your email inbox to confirm your email address, then sign in. (Tip: you can disable "Confirm email" in Supabase Dashboard → Auth → Email for instant logins.)');
+            return;
+          }
+
+          state.user = await loadProfileForAuthUser(data.user);
+          await refreshActiveBookingsCount();
           renderAuthSlot();
           closeModal('modal-auth');
-          toast(`Account created! Welcome, ${data.user.name.split(' ')[0]}.`);
+          toast(`Account created! Welcome, ${state.user.name.split(' ')[0]}.`);
+
           if (state.authReturnToCheckout && state.wizard) {
             state.authReturnToCheckout = false;
-            state.wizard.holderName = data.user.name;
-            state.wizard.holderEmail = data.user.email;
-            state.wizard.holderPhone = data.user.phone || '';
+            state.wizard.holderName = state.user.name;
+            state.wizard.holderEmail = state.user.email;
+            state.wizard.holderPhone = state.user.phone || '';
             state.wizard.step = 3;
             renderBookingWizard();
           }
         } catch (err) {
-          renderAuthModal(err.message);
+          renderAuthModal(err.message || 'Could not create account.');
         }
       });
     } else if (isForgot) {
       $('form-forgot').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = $('forgot-email').value.trim();
         try {
-          const data = await api('/api/auth/forgot', { method: 'POST', body: { email } });
-          state.authResetEmail = email;
-          state.authDemoCode = data.demoCode || null;
-          state.authTab = 'reset';
-          renderAuthModal('', data.demoCode ? '' : data.message);
+          const { error } = await sb.auth.resetPasswordForEmail(
+            $('forgot-email').value.trim(),
+            { redirectTo: window.location.origin }
+          );
+          if (error) throw error;
+          renderAuthModal('', 'Recovery email sent! Check your inbox and click the reset link.');
         } catch (err) {
-          renderAuthModal(err.message);
+          renderAuthModal(err.message || 'Failed to send recovery email.');
         }
       });
-    } else if (isReset) {
-      $('form-reset').addEventListener('submit', async (e) => {
+    } else if (isRecovery) {
+      $('form-recovery').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-          await api('/api/auth/reset', {
-            method: 'POST',
-            body: {
-              email: $('reset-email').value.trim(),
-              code: $('reset-code').value.trim(),
-              newPassword: $('reset-pw').value
-            }
-          });
-          state.authTab = 'login';
-          state.authDemoCode = null;
-          renderAuthModal('', 'Password updated! Please sign in with your new password.');
+          const { error } = await sb.auth.updateUser({ password: $('rec-pw').value });
+          if (error) throw error;
+          closeModal('modal-auth');
+          toast('Password updated successfully!');
         } catch (err) {
-          renderAuthModal(err.message);
+          renderAuthModal(err.message || 'Failed to update password.');
         }
       });
     }
@@ -554,6 +750,20 @@
   function renderRaces() {
     const grid = $('race-grid');
     if (!grid) return;
+
+    if (state.schemaMissing) {
+      $('race-count-label').textContent = 'Setup Required';
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;padding:1.75rem;border:1px dashed #00d2be;border-radius:10px;background:rgba(0,210,190,0.06);color:#e6eef2;line-height:1.6;">
+          <div style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.16em;color:#00d2be;margin-bottom:.45rem;">SUPABASE CONNECTED // ONE-TIME SCHEMA SETUP</div>
+          <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.25rem;font-weight:700;margin-bottom:.5rem;">Run <code style="color:#56fae5;">supabase/schema.sql</code> in your Supabase SQL Editor</h3>
+          <p style="font-size:.86rem;color:#b4c0c6;">
+            Your project (<strong>tvjtjhcbdrmgaaowtbes</strong>) is reachable, but the <code>races</code>, <code>profiles</code>, <code>promo_codes</code>, and <code>bookings</code> tables haven't been created yet. Open Supabase Dashboard → <strong>SQL Editor</strong> → paste <strong>supabase/schema.sql</strong> → click <strong>Run</strong>, then refresh this page!
+          </p>
+        </div>
+      `;
+      return;
+    }
 
     const q = state.searchQuery.trim().toLowerCase();
     let list = state.races.filter((r) => {
@@ -619,7 +829,6 @@
     });
   }
 
-  // Wire Region Filter Pills, Search, Sort
   function bindCalendarControls() {
     document.querySelectorAll('.race-filter').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -690,13 +899,9 @@
     w.loadingSeats = true;
     renderBookingWizard();
     try {
-      const data = await api(`/api/races/${encodeURIComponent(w.raceId)}/seats?tier=${encodeURIComponent(w.tierId)}`);
+      const data = await fetchSeatMap(w.raceId, w.tierId);
       w.seatMap = data;
-      // Ensure quantity doesn't exceed live availability
-      if (data.remaining > 0 && w.quantity > data.remaining) {
-        w.quantity = data.remaining;
-      }
-      // Drop any seat that became unavailable
+      if (data.remaining > 0 && w.quantity > data.remaining) w.quantity = data.remaining;
       if (data.reserved) {
         const bookedSet = new Set(data.seats.filter((s) => s.booked).map((s) => s.id));
         w.seats = w.seats.filter((s) => !bookedSet.has(s)).slice(0, w.quantity);
@@ -714,7 +919,7 @@
   function computeDraftTotals(w) {
     const race = state.races.find((r) => r.id === w.raceId);
     const tier = race.tiers.find((t) => t.id === w.tierId);
-    const pass = state.passes.find((p) => p.id === w.passId) || { id: '3day', label: '3-Day Weekend Pass', factor: 1 };
+    const pass = state.passes.find((p) => p.id === w.passId) || state.passes[0];
     const unitPrice = Math.round(tier.price * pass.factor);
     const ticketSubtotal = unitPrice * w.quantity;
     const addOnTotal = w.addOns.reduce((sum, id) => {
@@ -723,12 +928,10 @@
     }, 0);
     const subtotal = ticketSubtotal + addOnTotal;
     let discount = 0;
-    if (w.promoInfo) {
-      if (ticketSubtotal >= w.promoInfo.minSubtotal) {
-        discount = w.promoInfo.type === 'percent'
-          ? Math.round(ticketSubtotal * (w.promoInfo.value / 100))
-          : Math.min(ticketSubtotal, w.promoInfo.value);
-      }
+    if (w.promoInfo && ticketSubtotal >= w.promoInfo.minSubtotal) {
+      discount = w.promoInfo.type === 'percent'
+        ? Math.round(ticketSubtotal * (w.promoInfo.value / 100))
+        : Math.min(ticketSubtotal, w.promoInfo.value);
     }
     const fee = Math.round(Math.max(0, subtotal - discount) * 0.05);
     const total = Math.max(0, subtotal - discount) + fee;
@@ -804,10 +1007,9 @@
       let seatSection = '';
       if (t.tier.reserved) {
         if (w.loadingSeats) {
-          seatSection = `<div class="seatmap-box" style="text-align:center;color:#98a6af;font-family:var(--font-mono);font-size:.78rem;">Loading live grandstand seats…</div>`;
+          seatSection = `<div class="seatmap-box" style="text-align:center;color:#98a6af;font-family:var(--font-mono);font-size:.78rem;">Loading live grandstand seats from Supabase…</div>`;
         } else if (w.seatMap && w.seatMap.seats.length > 0) {
-          const rows = ['A', 'B', 'C', 'D'];
-          const rowsHtml = rows.map((row) => {
+          const rowsHtml = ['A', 'B', 'C', 'D'].map((row) => {
             const seats = w.seatMap.seats.filter((s) => s.row === row);
             return `
               <div class="seat-row">
@@ -843,10 +1045,8 @@
       mainHtml = `
         <div class="field-label">1. Pass Duration</div>
         <div class="pass-row">${passesHtml}</div>
-
         <div class="field-label">2. Ticket Tier</div>
         <div class="tier-grid">${tiersHtml}</div>
-
         <div class="qty-bar">
           <div>
             <strong style="font-family:'Space Grotesk',sans-serif;font-size:.96rem;">Number of Tickets</strong>
@@ -858,9 +1058,7 @@
             <button type="button" class="qty-btn" id="qty-plus">+</button>
           </div>
         </div>
-
         ${seatSection}
-
         <div class="wizard-actions">
           <button type="button" class="btn-secondary-dark" data-close-modal="modal-booking">Cancel</button>
           <button type="button" class="book-btn" id="w-next-2" ${seatsReady ? '' : 'disabled'}>
@@ -902,10 +1100,8 @@
               <input type="tel" id="w-holder-phone" class="bo-input" value="${esc(w.holderPhone)}" placeholder="+44 7700 900123" />
             </div>
           </div>
-
           <div class="field-label" style="margin-top:.6rem;margin-bottom:0;">Optional Experience Add-Ons</div>
           <div class="form-grid" style="gap:.6rem;">${addOnsHtml}</div>
-
           <div style="margin-top:.6rem;">
             <label class="field-label" for="w-promo">Promo Code (PETRONAS15 · SILVER10 · W16VIP)</label>
             <div class="promo-inline">
@@ -916,7 +1112,6 @@
             ${w.promoInfo ? `<div style="color:#56fae5;font-size:.76rem;margin-top:.35rem;">✓ Applied ${esc(w.promoInfo.code)}: ${esc(w.promoInfo.label)}</div>` : ''}
           </div>
         </div>
-
         <div class="wizard-actions">
           <button type="button" class="btn-secondary-dark" id="w-back-1">← Back</button>
           <button type="button" class="book-btn" id="w-next-3">Proceed to Checkout →</button>
@@ -927,9 +1122,9 @@
         mainHtml = `
           <div style="padding:1.75rem;border:1px dashed #00d2be;border-radius:10px;background:rgba(0,210,190,.05);text-align:center;">
             <div class="modal-eyebrow">Authentication Required</div>
-            <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.35rem;font-weight:700;margin-bottom:.5rem;">Sign in to lock your seats</h3>
+            <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.35rem;font-weight:700;margin-bottom:.5rem;">Sign in to save your booking</h3>
             <p style="font-size:.86rem;color:#b4c0c6;margin-bottom:1.25rem;line-height:1.5;">
-              Your selected tickets, seats, and promo code are saved. Sign in or create a free Paddock account to complete checkout and receive your digital e-ticket.
+              Your selected tickets, seats, and promo code are saved. Sign in or create a Supabase account to save this booking and generate your digital e-ticket.
             </p>
             <div style="display:flex;justify-content:center;gap:.75rem;flex-wrap:wrap;">
               <button type="button" class="book-btn" id="w-auth-login">Sign In</button>
@@ -971,30 +1166,21 @@
             </div>
           `;
         } else {
-          payFields = `
-            <div class="form-info" style="margin:0;">
-              Express demo wallet selected (Apple Pay / Google Pay simulation). Click confirm to issue your instant e-ticket.
-            </div>
-          `;
+          payFields = `<div class="form-info" style="margin:0;">Express demo wallet selected. Click confirm to save your booking in Supabase and issue your instant e-ticket.</div>`;
         }
 
         mainHtml = `
-          <div class="form-info" style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
-            <span><strong>DEMO CHECKOUT</strong> — Local test booking only. No real card is charged or stored.</span>
-          </div>
-
+          <div class="form-info"><strong>DEMO CHECKOUT</strong> — Saved straight to your Supabase <code>bookings</code> table. No real card is charged or stored.</div>
           <div class="seg-tabs is-three">
             <button type="button" class="seg-tab ${w.paymentMethod === 'card' ? 'is-active' : ''}" data-pay="card">Card</button>
             <button type="button" class="seg-tab ${w.paymentMethod === 'upi' ? 'is-active' : ''}" data-pay="upi">UPI</button>
             <button type="button" class="seg-tab ${w.paymentMethod === 'wallet' ? 'is-active' : ''}" data-pay="wallet">Wallet</button>
           </div>
-
           <div class="form-grid">${payFields}</div>
-
           <div class="wizard-actions">
             <button type="button" class="btn-secondary-dark" id="w-back-2">← Back</button>
             <button type="button" class="book-btn" id="w-confirm-pay" ${w.submitting ? 'disabled' : ''}>
-              ${w.submitting ? 'Issuing Ticket…' : `Pay ${money(t.total)} & Issue Ticket`}
+              ${w.submitting ? 'Saving to Supabase…' : `Pay ${money(t.total)} & Issue Ticket`}
             </button>
           </div>
         `;
@@ -1003,45 +1189,26 @@
 
     body.innerHTML = `${stepHeader}${errBanner}<div class="wizard-layout"><div>${mainHtml}</div>${renderOrderSummary(w, t)}</div>`;
 
-    // Bind Step 1 Events
+    // Bind Step 1
     body.querySelectorAll('[data-pick-pass]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        w.passId = btn.dataset.pickPass;
-        renderBookingWizard();
-      });
+      btn.addEventListener('click', () => { w.passId = btn.dataset.pickPass; renderBookingWizard(); });
     });
     body.querySelectorAll('[data-pick-tier]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        w.tierId = btn.dataset.pickTier;
-        w.seats = [];
-        w.error = '';
-        await loadSeatsForWizard();
-      });
+      btn.addEventListener('click', async () => { w.tierId = btn.dataset.pickTier; w.seats = []; w.error = ''; await loadSeatsForWizard(); });
     });
     $('qty-minus')?.addEventListener('click', () => {
-      if (w.quantity > 1) {
-        w.quantity--;
-        w.seats = w.seats.slice(0, w.quantity);
-        renderBookingWizard();
-      }
+      if (w.quantity > 1) { w.quantity--; w.seats = w.seats.slice(0, w.quantity); renderBookingWizard(); }
     });
     $('qty-plus')?.addEventListener('click', () => {
       const maxAllowed = Math.min(8, t.tier.remaining);
-      if (w.quantity < maxAllowed) {
-        w.quantity++;
-        renderBookingWizard();
-      }
+      if (w.quantity < maxAllowed) { w.quantity++; renderBookingWizard(); }
     });
     body.querySelectorAll('[data-seat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sid = btn.dataset.seat;
-        if (w.seats.includes(sid)) {
-          w.seats = w.seats.filter((s) => s !== sid);
-        } else if (w.seats.length < w.quantity) {
-          w.seats.push(sid);
-        } else {
-          toast(`You already selected ${w.quantity} seat(s). Deselect one or increase quantity.`);
-        }
+        if (w.seats.includes(sid)) w.seats = w.seats.filter((s) => s !== sid);
+        else if (w.seats.length < w.quantity) w.seats.push(sid);
+        else toast(`You already selected ${w.quantity} seat(s). Deselect one or increase quantity.`);
         renderBookingWizard();
       });
     });
@@ -1056,7 +1223,7 @@
       renderBookingWizard();
     });
 
-    // Bind Step 2 Events
+    // Bind Step 2
     $('w-holder-name')?.addEventListener('input', (e) => { w.holderName = e.target.value; });
     $('w-holder-email')?.addEventListener('input', (e) => { w.holderEmail = e.target.value; });
     $('w-holder-phone')?.addEventListener('input', (e) => { w.holderPhone = e.target.value; });
@@ -1076,12 +1243,8 @@
       w.promoInfo = null;
       if (!code) { renderBookingWizard(); return; }
       try {
-        const res = await api('/api/promo', {
-          method: 'POST',
-          body: { raceId: w.raceId, tierId: w.tierId, passId: w.passId, quantity: w.quantity, addOns: w.addOns, code }
-        });
-        w.promoInfo = res.promo;
-        toast(`Promo ${res.promo.code} applied!`);
+        w.promoInfo = await validatePromoCode(code, t.ticketSubtotal);
+        toast(`Promo ${w.promoInfo.code} applied!`);
       } catch (err) {
         w.promoError = err.message;
       }
@@ -1098,16 +1261,12 @@
       renderBookingWizard();
     });
 
-    // Bind Step 3 Events
+    // Bind Step 3
     $('w-back-2')?.addEventListener('click', () => { w.step = 2; w.error = ''; renderBookingWizard(); });
     $('w-auth-login')?.addEventListener('click', () => openAuthModal('login', true));
     $('w-auth-reg')?.addEventListener('click', () => openAuthModal('register', true));
     body.querySelectorAll('[data-pay]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        w.paymentMethod = btn.dataset.pay;
-        w.error = '';
-        renderBookingWizard();
-      });
+      btn.addEventListener('click', () => { w.paymentMethod = btn.dataset.pay; w.error = ''; renderBookingWizard(); });
     });
     $('pay-card')?.addEventListener('input', (e) => {
       const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
@@ -1127,45 +1286,69 @@
 
     $('w-confirm-pay')?.addEventListener('click', async () => {
       w.error = '';
-      if (w.holderName.trim().length < 2) { w.holderName = state.user.name; }
-      if (!w.holderEmail.trim()) { w.holderEmail = state.user.email; }
+      if (w.holderName.trim().length < 2) w.holderName = state.user.name;
+      if (!w.holderEmail.trim()) w.holderEmail = state.user.email;
+
+      let payBrand = 'Demo';
+      let payLast4 = '0000';
+      if (w.paymentMethod === 'card') {
+        const digits = w.cardNumber.replace(/\D/g, '');
+        if (digits.length < 13 || digits.length > 19) {
+          w.error = 'Please enter a valid card number.';
+          renderBookingWizard();
+          return;
+        }
+        payLast4 = digits.slice(-4);
+        payBrand = digits.startsWith('4') ? 'Visa' : (digits.startsWith('34') || digits.startsWith('37')) ? 'Amex' : 'Mastercard';
+      } else if (w.paymentMethod === 'upi') {
+        if (!/^[^@\s]+@[^@\s]+$/.test(w.upiId.trim())) {
+          w.error = 'Please enter a valid UPI ID (e.g. name@okaxis).';
+          renderBookingWizard();
+          return;
+        }
+        payBrand = 'UPI';
+        payLast4 = 'UPI';
+      } else {
+        payBrand = 'Wallet';
+        payLast4 = 'PAY';
+      }
+
       w.submitting = true;
       renderBookingWizard();
 
       try {
-        const res = await api('/api/bookings', {
-          method: 'POST',
-          body: {
-            raceId: w.raceId,
-            tierId: w.tierId,
-            passId: w.passId,
-            quantity: w.quantity,
-            seats: w.seats,
-            addOns: w.addOns,
-            promoCode: w.promoInfo ? w.promoInfo.code : '',
-            holderName: w.holderName.trim(),
-            holderEmail: w.holderEmail.trim(),
-            holderPhone: w.holderPhone.trim(),
-            paymentMethod: w.paymentMethod,
-            cardNumber: w.cardNumber,
-            upiId: w.upiId
-          }
+        const { data, error } = await sb.rpc('create_booking', {
+          p_race_id: w.raceId,
+          p_tier_id: w.tierId,
+          p_pass_id: w.passId,
+          p_quantity: w.quantity,
+          p_seats: w.seats,
+          p_add_ons: w.addOns,
+          p_promo_code: w.promoInfo ? w.promoInfo.code : null,
+          p_holder_name: w.holderName.trim(),
+          p_holder_email: w.holderEmail.trim(),
+          p_holder_phone: w.holderPhone.trim(),
+          p_payment_method: w.paymentMethod,
+          p_payment_brand: payBrand,
+          p_payment_last4: payLast4
         });
+        if (error) throw error;
 
-        // Update live race inventory and auth badge
-        const idx = state.races.findIndex((r) => r.id === res.race.id);
-        if (idx >= 0) state.races[idx] = res.race;
-        state.activeBookings = res.activeBookings;
+        const booking = normalizeBooking(data.booking);
+        const updatedRace = normalizeRace(data.race);
+        const idx = state.races.findIndex((r) => r.id === updatedRace.id);
+        if (idx >= 0) state.races[idx] = updatedRace;
+        state.activeBookings = Number(data.activeBookings) || state.activeBookings + 1;
         renderRaces();
         renderAuthSlot();
 
         state.wizard = null;
         closeModal('modal-booking');
-        openTicketModal(res.booking);
-        toast(`Booking confirmed! Ref ${res.booking.reference}`);
+        openTicketModal(booking);
+        toast(`Saved to Supabase! Booking ref ${booking.reference}`);
       } catch (err) {
         w.submitting = false;
-        w.error = err.message;
+        w.error = err.message || 'Could not complete booking.';
         renderBookingWizard();
       }
     });
@@ -1186,7 +1369,6 @@
           </div>
           <div class="eticket-race">${esc(booking.raceName)}</div>
           <div class="eticket-circuit">${esc(booking.city)} · ${esc(booking.circuit)}</div>
-
           <div class="eticket-grid">
             <div class="eticket-field"><span>Date</span><strong>${esc(booking.dateLabel)}</strong></div>
             <div class="eticket-field"><span>Pass Type</span><strong>${esc(booking.passLabel)}</strong></div>
@@ -1195,7 +1377,6 @@
             <div class="eticket-field"><span>Ticket Holder</span><strong>${esc(booking.holderName)}</strong></div>
             <div class="eticket-field"><span>Total Paid</span><strong>${money(booking.total)} (${esc(booking.payment?.brand || 'Demo')} · ${esc(booking.payment?.last4 || '')})</strong></div>
           </div>
-
           ${(booking.addOns && booking.addOns.length) ? `<div style="font-family:var(--font-mono);font-size:.66rem;color:#56fae5;">ADD-ONS: ${booking.addOns.map((a) => esc(a.label)).join(' · ')}</div>` : ''}
         </div>
         <div class="eticket-stub">
@@ -1204,7 +1385,6 @@
           <div style="font-family:var(--font-mono);font-size:.6rem;color:#8f9ea6;">SCAN AT CIRCUIT GATE</div>
         </div>
       </div>
-
       <div class="ticket-actions" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;margin-top:1.25rem;">
         <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
           <button type="button" class="book-btn" id="btn-print-ticket">Print / Save PDF</button>
@@ -1231,17 +1411,19 @@
 
   // ─── My Bookings Dashboard Modal ──────────────────────────────────
   async function openBookingsModal() {
-    if (!state.user) {
-      openAuthModal('login');
-      return;
-    }
+    if (!state.user) { openAuthModal('login'); return; }
     state.confirmCancelId = null;
-    $('bookings-modal-body').innerHTML = `<div style="text-align:center;padding:2rem;color:#98a6af;font-family:var(--font-mono);font-size:.8rem;">Loading your bookings…</div>`;
+    $('bookings-modal-body').innerHTML = `<div style="text-align:center;padding:2rem;color:#98a6af;font-family:var(--font-mono);font-size:.8rem;">Loading your bookings from Supabase…</div>`;
     openModal('modal-bookings');
 
     try {
-      const data = await api('/api/bookings');
-      state.bookingsList = data.bookings || [];
+      const { data, error } = await sb
+        .from('bookings')
+        .select('*')
+        .eq('user_id', state.user.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      state.bookingsList = (data || []).map(normalizeBooking);
       renderBookingsModal();
     } catch (err) {
       $('bookings-modal-body').innerHTML = `<div class="form-error">${esc(err.message)}</div>`;
@@ -1265,7 +1447,7 @@
     });
 
     const listHtml = filtered.length === 0
-      ? `<div style="text-align:center;padding:2.5rem;border:1px dashed #2a3230;border-radius:8px;color:#98a6af;">No bookings in this tab yet. Explore the 2026 race calendar to reserve your seats!</div>`
+      ? `<div style="text-align:center;padding:2.5rem;border:1px dashed #2a3230;border-radius:8px;color:#98a6af;">No bookings in this tab yet. Reserve your 2026 Grand Prix seats!</div>`
       : `<div class="form-grid" style="gap:.85rem;">${filtered.map((b) => {
           const cancelled = b.status === 'CANCELLED';
           const confirming = state.confirmCancelId === b.id;
@@ -1302,10 +1484,7 @@
     body.innerHTML = tabs + listHtml;
 
     body.querySelectorAll('[data-btab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.bookingsTab = btn.dataset.btab;
-        renderBookingsModal();
-      });
+      btn.addEventListener('click', () => { state.bookingsTab = btn.dataset.btab; renderBookingsModal(); });
     });
     body.querySelectorAll('[data-view-ticket]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1314,34 +1493,28 @@
       });
     });
     body.querySelectorAll('[data-cancel-ask]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.confirmCancelId = btn.dataset.cancelAsk;
-        renderBookingsModal();
-      });
+      btn.addEventListener('click', () => { state.confirmCancelId = btn.dataset.cancelAsk; renderBookingsModal(); });
     });
     body.querySelectorAll('[data-cancel-no]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.confirmCancelId = null;
-        renderBookingsModal();
-      });
+      btn.addEventListener('click', () => { state.confirmCancelId = null; renderBookingsModal(); });
     });
     body.querySelectorAll('[data-cancel-yes]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         try {
-          const res = await api(`/api/bookings/${encodeURIComponent(btn.dataset.cancelYes)}/cancel`, { method: 'POST' });
-          const idx = state.bookingsList.findIndex((x) => x.id === res.booking.id);
-          if (idx >= 0) state.bookingsList[idx] = res.booking;
-          state.activeBookings = res.activeBookings;
+          const { data, error } = await sb.rpc('cancel_booking', { p_booking_id: btn.dataset.cancelYes });
+          if (error) throw error;
+          const updated = normalizeBooking(data.booking);
+          const idx = state.bookingsList.findIndex((x) => x.id === updated.id);
+          if (idx >= 0) state.bookingsList[idx] = updated;
+          state.activeBookings = Number(data.activeBookings) || 0;
           state.confirmCancelId = null;
           renderAuthSlot();
           renderBookingsModal();
-          // Refresh live race inventory so released seats immediately reappear
-          const raceData = await api('/api/races');
-          state.races = raceData.races;
+          await fetchRaces();
           renderRaces();
-          toast('Booking cancelled. Reserved seats have been released.');
+          toast('Booking cancelled. Seats released in Supabase.');
         } catch (err) {
-          toast(err.message, true);
+          toast(err.message || 'Could not cancel booking.', true);
         }
       });
     });
@@ -1355,7 +1528,7 @@
       ${errMsg ? `<div class="form-error">${esc(errMsg)}</div>` : ''}
       ${okMsg ? `<div class="form-info">${esc(okMsg)}</div>` : ''}
       <form id="form-profile" class="form-grid" style="padding-bottom:1.25rem;border-bottom:1px solid #242b29;margin-bottom:1.25rem;">
-        <div class="field-label" style="margin:0;color:#00d2be;">Profile Details</div>
+        <div class="field-label" style="margin:0;color:#00d2be;">Profile Details (Saved to Supabase)</div>
         <div>
           <label class="field-label" for="prof-name">Full Name</label>
           <input type="text" id="prof-name" class="bo-input" required value="${esc(u.name)}" />
@@ -1381,14 +1554,10 @@
       </form>
 
       <form id="form-change-pw" class="form-grid">
-        <div class="field-label" style="margin:0;color:#00d2be;">Change Password</div>
-        <div>
-          <label class="field-label" for="cpw-old">Current Password</label>
-          <input type="password" id="cpw-old" class="bo-input" required />
-        </div>
+        <div class="field-label" style="margin:0;color:#00d2be;">Update Password</div>
         <div>
           <label class="field-label" for="cpw-new">New Password (8+ chars)</label>
-          <input type="password" id="cpw-new" class="bo-input" required minlength="8" />
+          <input type="password" id="cpw-new" class="bo-input" required minlength="8" autocomplete="new-password" />
         </div>
         <button type="submit" class="btn-secondary-dark">Update Password</button>
       </form>
@@ -1397,33 +1566,39 @@
     $('form-profile').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const res = await api('/api/auth/profile', {
-          method: 'POST',
-          body: {
-            name: $('prof-name').value.trim(),
-            phone: $('prof-phone').value.trim(),
-            country: $('prof-country').value.trim(),
-            favoriteDriver: $('prof-driver').value
-          }
-        });
-        state.user = res.user;
+        const updates = {
+          id: u.id,
+          email: u.email,
+          name: $('prof-name').value.trim(),
+          phone: $('prof-phone').value.trim(),
+          country: $('prof-country').value.trim(),
+          favorite_driver: $('prof-driver').value,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('profiles').upsert(updates);
+        if (error) throw error;
+        state.user = {
+          ...u,
+          name: updates.name,
+          phone: updates.phone,
+          country: updates.country,
+          favoriteDriver: updates.favorite_driver
+        };
         renderAuthSlot();
-        openProfileModal('', 'Profile updated successfully.');
+        openProfileModal('', 'Profile saved to Supabase.');
       } catch (err) {
-        openProfileModal(err.message);
+        openProfileModal(err.message || 'Could not save profile.');
       }
     });
 
     $('form-change-pw').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await api('/api/auth/password', {
-          method: 'POST',
-          body: { currentPassword: $('cpw-old').value, newPassword: $('cpw-new').value }
-        });
-        openProfileModal('', 'Password changed. Other active sessions were signed out.');
+        const { error } = await sb.auth.updateUser({ password: $('cpw-new').value });
+        if (error) throw error;
+        openProfileModal('', 'Password updated via Supabase Auth.');
       } catch (err) {
-        openProfileModal(err.message);
+        openProfileModal(err.message || 'Could not update password.');
       }
     });
 
@@ -1439,20 +1614,51 @@
     });
     renderAuthSlot();
 
+    if (!sb) {
+      toast('Supabase SDK failed to load. Check your connection.', true);
+      return;
+    }
+
+    // Listen for auth changes & password recovery links
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        state.authTab = 'recovery';
+        renderAuthModal('', 'Enter a new password for your account.');
+        openModal('modal-auth');
+        return;
+      }
+      if (event === 'SIGNED_OUT') {
+        state.user = null;
+        state.activeBookings = 0;
+        renderAuthSlot();
+      } else if (event === 'SIGNED_IN' && session?.user && !state.user) {
+        state.user = await loadProfileForAuthUser(session.user);
+        await refreshActiveBookingsCount();
+        renderAuthSlot();
+      }
+    });
+
     try {
-      const [me, catalog] = await Promise.all([
-        api('/api/auth/me'),
-        api('/api/races')
+      const [{ data: sessionData }] = await Promise.all([
+        sb.auth.getSession(),
+        fetchRaces().catch((err) => {
+          if (isMissingTableError(err)) {
+            state.schemaMissing = true;
+          } else {
+            throw err;
+          }
+        })
       ]);
-      state.user = me.user;
-      state.activeBookings = me.activeBookings || 0;
-      state.races = catalog.races || [];
-      state.addOns = catalog.addOns || [];
-      state.passes = catalog.passes || [];
+
+      if (sessionData?.session?.user) {
+        state.user = await loadProfileForAuthUser(sessionData.session.user);
+        await refreshActiveBookingsCount();
+      }
+
       renderAuthSlot();
       renderRaces();
     } catch (err) {
-      toast('Could not connect to the booking API.', true);
+      toast(err.message || 'Could not connect to Supabase.', true);
     }
   }
 
