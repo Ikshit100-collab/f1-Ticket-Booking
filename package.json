@@ -1,0 +1,9 @@
+{
+  "name": "f1-ticket-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Formula 1 Grand Prix ticket booking website with 156-frame scroll & cursor-reactive background animation, auth, seat map, checkout, and digital QR e-tickets. Deployable on Vercel with zero build step.",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

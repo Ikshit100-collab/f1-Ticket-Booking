@@ -1,0 +1,616 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mercedes-AMG Petronas F1 — Built To Perform</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-black': '#050505',
+        'charcoal-grey': '#171717',
+        'petronas-turquoise': '#00D2BE',
+        'metallic-silver': '#C5C5C5',
+        'pure-white': '#FFFFFF',
+        'primary': '#00D2BE',
+        'on-primary': '#050505',
+        'primary-container': '#003731',
+        'on-primary-container': '#56FAE5',
+        'surface': '#050505',
+        'surface-container-low': '#0D0F0F',
+        'surface-container': '#171717',
+        'surface-container-high': '#202423',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#C5C5C5',
+        'outline': '#414846',
+        'outline-variant': '#2A3230',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['80px', { lineHeight: '84px', letterSpacing: '-2.4px', fontWeight: '700' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg': ['40px', { lineHeight: '46px', letterSpacing: '-1px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '1.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '500' }],
+        'mono-stat': ['48px', { lineHeight: '52px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'mono-stat-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '320ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tech-grid-bg {
+      background-image: linear-gradient(to right, rgba(42, 50, 48, 0.28) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(42, 50, 48, 0.28) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Minimal Transparent Navigation -->
+    <header class="fixed top-0 inset-x-0 z-50 bg-surface/75 backdrop-blur-md border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+        <a href="#home" class="flex items-center gap-gutter-md group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <!-- Mercedes-inspired Three-Pointed Star Emblem -->
+          <svg class="w-9 h-9 text-on-surface group-hover:text-primary transition-colors duration-state-change ease-state-change" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"></circle>
+            <path d="M20 3V20M20 20L5.5 29M20 20L34.5 29" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            <circle cx="20" cy="20" r="2.2" fill="#00D2BE"></circle>
+          </svg>
+          <div class="flex flex-col">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase tracking-widest">AMG PETRONAS</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">FORMULA ONE TEAM</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-gutter-xl">
+          <a href="#home" data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase hover:text-primary transition-colors duration-state-change ease-state-change">HOME</a>
+          <a href="#team" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change ease-state-change">THE TEAM</a>
+          <a href="#machine" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change ease-state-change">THE CAR</a>
+          <a href="#calendar" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change ease-state-change">RACE CALENDAR</a>
+          <a href="#technology" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change ease-state-change">TECHNOLOGY</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="hidden lg:flex items-center gap-gutter-sm px-gutter-md py-gutter-xs bg-surface-container border border-outline-variant rounded-sm">
+            <!-- COMPONENT: badge-dot -->
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Active telemetry" class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">W16 // LIVE</span>
+          </div>
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open navigation menu" onclick="document.getElementById(&#39;mobile-nav-drawer&#39;).classList.toggle(&#39;hidden&#39;)" class="lg:hidden inline-flex items-center justify-center w-10 h-10 bg-surface-container text-on-surface border border-outline-variant rounded-sm hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Drawer -->
+      <div id="mobile-nav-drawer" class="hidden lg:hidden bg-surface-container border-t border-outline-variant px-page-margin py-gutter-lg">
+        <nav aria-label="Mobile Navigation" class="flex flex-col gap-gutter-md">
+          <a href="#home" data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">HOME</a>
+          <a href="#team" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase hover:text-primary">THE TEAM</a>
+          <a href="#machine" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase hover:text-primary">THE CAR</a>
+          <a href="#calendar" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase hover:text-primary">RACE CALENDAR</a>
+          <a href="#technology" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase hover:text-primary">TECHNOLOGY</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- HERO SECTION -->
+      <section id="home" class="relative min-h-[1024px] flex items-end pt-28 pb-gutter-xl overflow-hidden bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <!-- Reference Poster Visual -->
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCmIU7hhHxVaCF54zkfSBK_DFvYA9lLbyCHpV8V24MShsL4FfptssuNtHqQEzoGfTzoJaBT5zP-vDmmUXwPaWFwA2lHL4NPXFLS6gPEhcJQqrBLyGO1bX2NymDsI0pJco0jhAclUoVC0L_X8pq1XhiXbnQ8EfwEb_ZMgNL8-MMm25obcDC17EezKWge80htlCFPK3UrylFZ5q3IpErFV3pSBjCmqhSnedEtg_0rs5pT_U0szHIhkMGjR0I" alt="Mercedes-AMG Petronas Formula 1 race car in dramatic studio lighting" class="absolute inset-0 w-full h-full object-cover object-center">
+        <!-- Subtle Dark Gradient Overlay for Crisp Readability -->
+        <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/70 to-surface/35"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-surface/90 via-surface/40 to-transparent"></div>
+
+        <!-- Technical Corner Framing -->
+        <div class="relative z-10 max-w-7xl w-full mx-auto px-page-margin grid grid-cols-12 gap-gutter-lg items-end">
+          <div class="col-span-12 lg:col-span-8 flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <!-- COMPONENT: badge-numeric -->
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center shrink-0 px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">W16 E PERFORMANCE</span>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">BRACKLEY // BRIXWORTH</span>
+            </div>
+
+            <h1 data-design-text-token="display-xl" class="font-display text-display-xl-mobile md:text-display-xl text-on-surface uppercase text-balance">
+              BUILT TO PERFORM.
+            </h1>
+
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
+              Engineering excellence. Racing ambition. Relentless innovation.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+              <!-- COMPONENT: button-primary -->
+              <a href="#machine" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-sm border border-primary uppercase font-label hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">EXPLORE THE MACHINE</span>
+              </a>
+
+              <!-- COMPONENT: button-secondary -->
+              <a href="#team" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-surface-container/80 backdrop-blur-md text-on-surface rounded-sm border border-outline uppercase font-label hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">DISCOVER THE TEAM</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Vertical Scroll Indicator -->
+          <div class="col-span-12 lg:col-span-4 flex lg:justify-end items-end">
+            <a href="#machine" class="flex flex-col items-center gap-gutter-sm group">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant group-hover:text-primary uppercase transition-colors duration-state-change">SCROLL</span>
+              <span class="w-px h-14 bg-outline group-hover:bg-primary transition-colors duration-state-change"></span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE MACHINE -->
+      <section id="machine" class="py-section border-t border-outline-variant bg-surface tech-grid-bg">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="grid grid-cols-12 gap-gutter-lg items-end">
+            <div class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">THE MACHINE // CHASSIS ARCHITECTURE</span>
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase text-balance">
+                AERODYNAMIC PRECISION
+              </h2>
+            </div>
+            <div class="col-span-12 lg:col-span-5">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+                Sculpted in the Brackley wind tunnel, every carbon-fiber element channels airflow to balance ground-effect downforce with minimal drag on high-speed straights.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Car Showcase -->
+          <div class="relative bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvmKC9judAd1EVmCqOXFAhCpo4RqygGFX9z4l-KXyOnroe2Xyh0ctV_aObAtt23Ul7nPOEa9xsDWOYqMk3zwvWnipdCYR6poEy_kdmIQzy50QqMYY4J-Ue7hTrmUi9AHWn7s4rjcS8zX9KLvc4PbrSpFij-z7uhtBggmLau8blJy4WfpbfW-84eo_g8o0JwlqLJ-mFKrZekAfG7oSsd7avKNOmQ9Scsoi6n0VUMXNpIO2XarwgdppR9o_QxoE" alt="Mercedes-AMG Petronas F1 chassis studio side profile" class="w-full h-auto max-h-[540px] object-cover object-center">
+            <div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-transparent to-transparent pointer-events-none"></div>
+
+            <!-- Interactive Detail Selector Bar -->
+            <div class="relative z-10 p-gutter-lg bg-surface-container/90 backdrop-blur-md border-t border-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+              <div class="lg:col-span-7 flex flex-wrap gap-gutter-sm" role="tablist" aria-label="Vehicle subsystems">
+                <button type="button" onclick="selectSubsystem(&#39;aero&#39;)" id="tab-aero" class="px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change">01 FRONT WING</button>
+                <button type="button" onclick="selectSubsystem(&#39;power&#39;)" id="tab-power" class="px-gutter-md py-gutter-sm bg-surface-container-high text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">02 POWER UNIT</button>
+                <button type="button" onclick="selectSubsystem(&#39;floor&#39;)" id="tab-floor" class="px-gutter-md py-gutter-sm bg-surface-container-high text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">03 VENTURI FLOOR</button>
+                <button type="button" onclick="selectSubsystem(&#39;chassis&#39;)" id="tab-chassis" class="px-gutter-md py-gutter-sm bg-surface-container-high text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">04 MONOCOQUE</button>
+              </div>
+              <div class="lg:col-span-5 flex flex-col gap-gutter-xs border-l border-primary pl-gutter-md">
+                <span id="subsystem-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface uppercase">Active Front Wing Assembly</span>
+                <p id="subsystem-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Four-element carbon composite wing directing outwash around the front Pirelli tires.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Technical Specification Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Chassis</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">CARBON</span>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Molded carbon-fiber and honeycomb composite monocoque engineered for maximum torsional rigidity and FIA survival cell protection.</p>
+              </div>
+            </article>
+
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Transmission</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">8-SPEED</span>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Eight-speed forward, one-reverse seamless-shift sequential gearbox housed in a lightweight carbon-composite casing.</p>
+              </div>
+            </article>
+
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Energy Recovery</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">HYBRID ERS</span>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Dual MGU-K and MGU-H motor-generator units harvesting kinetic braking and exhaust thermal energy into a high-density battery.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERFORMANCE SECTION -->
+      <section id="technology" class="py-section border-t border-outline-variant bg-surface-container-low">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg border-b border-outline-variant pb-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">TELEMETRY // POWER &amp; EFFICIENCY</span>
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+                BENCHMARK NUMBERS
+              </h2>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">
+              FIA TECHNICAL REGULATIONS &amp; ILLUSTRATIVE TRACK ESTIMATES
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-outline-variant border border-outline-variant">
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">COMBINED OUTPUT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">1,000+ HP</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Peak combined internal combustion and hybrid electrical deployment.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">TOP SPEED</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">355+ KM/H</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Track-dependent maximum velocity with DRS open on low-downforce circuits.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">0–100 KM/H SPRINT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">2.6 SEC</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Launch acceleration off the grid under dry-weather race start conditions.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">MAX ENGINE SPEED</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">15,000 RPM</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Maximum rotational limit mandated by Formula 1 power unit regulations.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">MINIMUM WEIGHT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">798 KG</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Dry chassis and driver combined minimum weight without fuel.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">DISPLACEMENT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">1.6L V6</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">90-degree turbocharged six-cylinder internal combustion architecture.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE TEAM -->
+      <section id="team" class="py-section border-t border-outline-variant bg-surface">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">THE TEAM // DRIVER LINEUP</span>
+            <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+              SILVER ARROWS PILOTS
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            <!-- George Russell -->
+            <article class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-sm overflow-hidden group">
+              <div class="relative aspect-[4/3] overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC6wnITog0owe6v2WX7_C5AGtqzGzvwXZ9IP7EbUNMYV8aGnR30rYuOoIYaEkjLr1znxf-K6Vaxwj9BmmjPQ5eDN06qH5mBOmmzXeWCJMZT1ejD3c-iR37_M4EexlMwakLb-NLzhUrQ9J_n_i0HGFnXEkf-O-b21MmJIPIwrxxbmUfw7HW9uUQX2mxFn6zyt3equMVbWqf0-7w9d9O-Rsy8N3Y2mx_vPNZ0mffiWTdjQbeP8KcZGG8Q2dbhdWlb-A" alt="George Russell in Mercedes-AMG Petronas F1 racing suit" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-surface-enter ease-surface-enter">
+                <div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/30 to-transparent"></div>
+                <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg flex items-end justify-between gap-gutter-md">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">UNITED KINGDOM // TEAM LEADER</span>
+                    <h3 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">GEORGE RUSSELL</h3>
+                  </div>
+                  <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-primary tabular-nums">#63</span>
+                </div>
+              </div>
+              <div class="p-gutter-lg border-t border-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">DEBUT</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">2019 Melbourne</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">ROLE</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Lead Race Driver</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">FOCUS</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Qualifying &amp; Pace</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Kimi Antonelli (Asymmetrical Offset on Desktop) -->
+            <article class="lg:col-span-5 lg:mt-16 bg-surface-container border border-outline-variant rounded-sm overflow-hidden group">
+              <div class="relative aspect-[3/4] overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDfQ108TIwj-PD3lFEDKABR0Kf0ZDvTqXrcM4PqGfR02DEwmGh8xgTzzbkd8V9VhFKINDIgFeViTnQ4o4rYQ9bS3VUTVl70QI3mQSzwJqxVPi6A91rx8D-rzDOtmwMj8pTODD3Jxm-m4LZey_g5JIP4qKvQJ9zDFap-Og5cN6De2EGF5pqU0XPmR69jNoqdFqBJEebcLKGai-EReaNTMax5PS_KXwsaeSeYa5KZ2Qv-GKENxBNlWGgcFN-iY1NONw" alt="Kimi Antonelli in Mercedes-AMG Petronas F1 racing suit" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-surface-enter ease-surface-enter">
+                <div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/30 to-transparent"></div>
+                <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg flex items-end justify-between gap-gutter-md">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ITALY // NEXT GENERATION</span>
+                    <h3 data-design-text-token="headline-lg" class="font-display text-headline-lg text-on-surface uppercase">KIMI ANTONELLI</h3>
+                  </div>
+                  <span data-design-text-token="headline-lg" class="font-display text-headline-lg text-primary tabular-nums">#12</span>
+                </div>
+              </div>
+              <div class="p-gutter-lg border-t border-outline-variant grid grid-cols-2 gap-gutter-md">
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">PROGRAM</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Mercedes Junior</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">ROLE</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Factory Race Driver</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- RACE EXPERIENCE -->
+      <section id="calendar" class="py-section border-t border-outline-variant bg-surface-container-low">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">RACE EXPERIENCE // WORLD CHAMPIONSHIP</span>
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+                RACE CALENDAR
+              </h2>
+            </div>
+
+            <!-- Interactive Region Filter -->
+            <div class="flex flex-wrap gap-gutter-sm" role="tablist" aria-label="Filter races by region">
+              <button type="button" onclick="filterRaces(&#39;all&#39;)" data-filter="all" class="race-filter px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change">ALL ROUNDS</button>
+              <button type="button" onclick="filterRaces(&#39;asia-pacific&#39;)" data-filter="asia-pacific" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">ASIA-PACIFIC</button>
+              <button type="button" onclick="filterRaces(&#39;europe&#39;)" data-filter="europe" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">EUROPE</button>
+            </div>
+          </div>
+
+          <div id="race-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- COMPONENT: card-action -->
+            <article data-region="asia-pacific" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 01 // 14–16 MAR</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Australian Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Melbourne · Albert Park Circuit · 5.278 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">58 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+
+            <article data-region="asia-pacific" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 03 // 04–06 APR</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Japanese Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Suzuka · Suzuka International Course · 5.807 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">53 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+
+            <article data-region="europe" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 08 // 23–25 MAY</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Monaco Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Monte Carlo · Circuit de Monaco · 3.337 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">78 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+
+            <article data-region="europe" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 12 // 04–06 JUL</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">British Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Silverstone · Silverstone Circuit · 5.891 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">52 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+
+            <article data-region="europe" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 16 // 05–07 SEP</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Italian Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Monza · Autodromo Nazionale Monza · 5.793 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">53 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+
+            <article data-region="asia-pacific" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="race-card h-full bg-surface-container border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change">
+              <header class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ROUND 18 // 03–05 OCT</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Singapore Grand Prix</h3>
+              </header>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Marina Bay · Marina Bay Street Circuit · 4.940 km</p>
+              </div>
+              <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary uppercase">62 LAPS</span>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_outward</span>
+              </footer>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-surface border-t border-outline-variant">
+      <div class="h-0.5 w-full bg-primary"></div>
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <svg class="w-8 h-8 text-on-surface" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"></circle>
+            <path d="M20 3V20M20 20L5.5 29M20 20L34.5 29" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            <circle cx="20" cy="20" r="2.2" fill="#00D2BE"></circle>
+          </svg>
+          <div class="flex flex-col">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase">MERCEDES-AMG PETRONAS F1</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 ALL RIGHTS RESERVED</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="#home" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">INSTAGRAM</a>
+          <a href="#home" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">X / TWITTER</a>
+          <a href="#home" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">YOUTUBE</a>
+          <a href="#home" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">LINKEDIN</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const subsystems = {
+      aero: {
+        title: 'Active Front Wing Assembly',
+        desc: 'Four-element carbon composite wing directing outwash around the front Pirelli tires.'
+      },
+      power: {
+        title: 'M16 E Performance Power Unit',
+        desc: '1.6L V6 Turbo Hybrid paired with dual MGU-K and MGU-H energy recovery systems.'
+      },
+      floor: {
+        title: 'Ground-Effect Venturi Floor',
+        desc: 'Sculpted underfloor tunnels generating high-efficiency downforce with minimal drag.'
+      },
+      chassis: {
+        title: 'Carbon-Fiber Monocoque',
+        desc: 'Ultra-stiff honeycomb composite survival cell engineered at Brackley.'
+      }
+    };
+
+    function selectSubsystem(key) {
+      const data = subsystems[key];
+      if (!data) return;
+      document.getElementById('subsystem-title').textContent = data.title;
+      document.getElementById('subsystem-desc').textContent = data.desc;
+      ['aero', 'power', 'floor', 'chassis'].forEach((id) => {
+        const btn = document.getElementById('tab-' + id);
+        if (id === key) {
+          btn.className = 'px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change';
+        } else {
+          btn.className = 'px-gutter-md py-gutter-sm bg-surface-container-high text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change';
+        }
+      });
+    }
+
+    function filterRaces(region) {
+      document.querySelectorAll('.race-card').forEach((card) => {
+        if (region === 'all' || card.dataset.region === region) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+      document.querySelectorAll('.race-filter').forEach((btn) => {
+        if (btn.dataset.filter === region) {
+          btn.className = 'race-filter px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change';
+        } else {
+          btn.className = 'race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change';
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

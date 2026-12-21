@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F1 Scroll Sequence — Silver Arrow</title>
+  <meta name="description" content="Interactive 156-frame scroll-driven Formula 1 cinematic sequence." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307090b'/%3E%3Cpath d='M6 21L13 11h13l-3 4h-7l-4 6z' fill='%2300d2be'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-black': '#050505',
+        'charcoal-grey': '#171717',
+        'petronas-turquoise': '#00D2BE',
+        'metallic-silver': '#C5C5C5',
+        'pure-white': '#FFFFFF',
+        'primary': '#00D2BE',
+        'on-primary': '#050505',
+        'primary-container': '#003731',
+        'on-primary-container': '#56FAE5',
+        'surface': '#050505',
+        'surface-container-low': '#0D0F0F',
+        'surface-container': '#171717',
+        'surface-container-high': '#202423',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#C5C5C5',
+        'outline': '#414846',
+        'outline-variant': '#2A3230',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['80px', { lineHeight: '84px', letterSpacing: '-2.4px', fontWeight: '700' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg': ['40px', { lineHeight: '46px', letterSpacing: '-1px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '1.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '500' }],
+        'mono-stat': ['48px', { lineHeight: '52px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'mono-stat-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '320ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="booking.css" />
+</head>
+<body class="is-loading">
+
+  <!-- Initial Preload Curtain -->
+  <div id="loader" class="loader" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-badge">
+        <span class="pulse-dot"></span>
+        <span>INITIALIZING SEQUENCE</span>
+      </div>
+      <h1 class="loader-title">SILVER <span>ARROW</span></h1>
+      <p class="loader-sub">Buffering 156 high-resolution 1080p frames for zero-latency scrubbing</p>
+      <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loader-progressbar">
+        <div id="loader-bar" class="loader-bar"></div>
+      </div>
+      <div class="loader-meta">
+        <span id="loader-count">000 / 156 FRAMES</span>
+        <span id="loader-percent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Fixed Telemetry HUD -->
+  <header id="hud-top" class="hud-top" role="banner">
+    <a href="#top" class="brand" id="brand-reset" aria-label="Scroll back to top">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span class="brand-text">F1<span class="brand-sep"> // </span>TICKETS</span>
+    </a>
+
+    <nav class="chapter-nav" aria-label="Primary navigation">
+      <a href="#calendar" class="chapter-btn is-active" data-section="calendar">Book Tickets</a>
+      <a href="#technology" class="chapter-btn" data-section="technology">Performance</a>
+      <a href="#team" class="chapter-btn" data-section="team">Drivers</a>
+    </nav>
+
+    <div class="hud-controls">
+      <div class="frame-readout" aria-label="Current background frame">
+        <span class="readout-label">FRM</span>
+        <span id="frame-current" class="readout-value">001</span>
+        <span class="readout-total">/ 156</span>
+      </div>
+
+      <button type="button" id="btn-play" class="icon-btn" title="Auto-scroll page (Space)" aria-pressed="false">
+        <svg class="icon-play" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.5v13l10-6.5z" />
+        </svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z" />
+        </svg>
+        <span class="btn-label" id="btn-play-label">Auto</span>
+      </button>
+
+      <button type="button" id="btn-hud" class="icon-btn icon-only" title="Toggle UI overlays (H)" aria-label="Toggle UI overlays" aria-pressed="false">
+        <svg class="icon-eye-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <svg class="icon-eye-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3l18 18" />
+          <path d="M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5" />
+          <path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.2 0 10 7 10 7a17.6 17.6 0 0 1-4.1 4.8" />
+          <path d="M6.4 6.4C3.7 8.4 2 12 2 12s3.8 7 10 7a9.7 9.7 0 0 0 4-.8" />
+        </svg>
+      </button>
+
+      <div id="auth-slot" class="auth-slot">
+        <button type="button" id="btn-open-auth" class="hud-signin-btn">Sign In</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Hint Toast when HUD is hidden -->
+  <div id="hud-hidden-toast" class="hud-hidden-toast" aria-hidden="true">
+    Press <kbd>H</kbd> to restore UI
+  </div>
+
+  <!-- Fixed Live F1 Car Background (Scroll + Cursor Parallax) -->
+  <div id="bg-stage" class="bg-stage" aria-hidden="true">
+    <canvas id="frame-canvas" class="frame-canvas"></canvas>
+    <div id="bg-dim" class="bg-dim"></div>
+    <div class="stage-vignette"></div>
+    <div class="stage-grid-overlay"></div>
+  </div>
+
+  <!-- Subtle Background Buffering Indicator -->
+  <div id="buffer-pill" class="buffer-pill is-hidden" aria-live="polite">
+    <span class="buffer-dot"></span>
+    <span id="buffer-text">Caching frames…</span>
+  </div>
+
+  <!-- Subtle Right-Side Vertical Scroll Scale -->
+  <div class="side-telemetry" aria-hidden="true">
+    <span class="telemetry-pct" id="telemetry-pct">00%</span>
+    <div class="telemetry-rail">
+      <div class="telemetry-fill" id="telemetry-fill"></div>
+    </div>
+    <span class="telemetry-tag">SCROLL</span>
+  </div>
+
+  <!-- Bottom Interactive Progress / Scrub Rail -->
+  <div id="scrub-rail" class="scrub-rail" role="slider" tabindex="0" aria-label="Scroll sequence timeline" aria-valuemin="1" aria-valuemax="156" aria-valuenow="1">
+    <div id="scrub-buffer" class="scrub-buffer"></div>
+    <div id="scrub-fill" class="scrub-fill"></div>
+    <div id="scrub-thumb" class="scrub-thumb"></div>
+  </div>
+
+  <!-- Main Page Content Floating Over Live F1 Car Background -->
+  <main id="top" class="page-content">
+    <!-- Hero Section: Immediate F1 Ticket Booking Positioning -->
+    <section id="hero" class="hero-booking" aria-label="F1 Ticket Booking Hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-line"></span>
+            <span>OFFICIAL 2026 BOX OFFICE // LIVE SEAT INVENTORY</span>
+          </div>
+          <h1 class="hero-title">
+            BOOK YOUR<br />
+            <span>F1</span> GRAND PRIX
+          </h1>
+          <p class="hero-desc">
+            Official Formula 1 ticket booking for the 2026 season. Reserve your exact grandstand seat on an interactive track map and receive instant digital QR e-tickets.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#calendar" class="primary-btn hero-cta-link">
+              Book Race Tickets
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M13 5l7 7-7 7" />
+              </svg>
+            </a>
+            <button type="button" id="hero-cta-auth" class="hero-secondary-btn">Sign In / Register</button>
+          </div>
+          <div class="hero-trust-strip">
+            <span><strong>9</strong> Global Circuits</span>
+            <span class="trust-sep">·</span>
+            <span>Live Seat Maps</span>
+            <span class="trust-sep">·</span>
+            <span>Instant QR E-Tickets</span>
+            <span class="trust-sep">·</span>
+            <span>Move cursor to shift car</span>
+          </div>
+        </div>
+
+        <a href="#calendar" class="scroll-cue hero-scroll-cue" aria-label="Scroll down to race tickets">
+          <span class="scroll-cue-mouse">
+            <span class="scroll-cue-wheel"></span>
+          </span>
+          <span>Scroll to browse tickets</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Booking & Team Sections Floating Over Live Moving Background -->
+    <div class="mercedes-sections text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+      <!-- RACE EXPERIENCE / TICKET BOX OFFICE (Immediately below Hero) -->
+      <section id="calendar" class="glass-band glass-band-primary py-section border-t border-outline-variant/60">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">OFFICIAL BOX OFFICE // 2026 WORLD CHAMPIONSHIP</span>
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+                BOOK GRAND PRIX TICKETS
+              </h2>
+            </div>
+
+            <!-- Interactive Region Filter -->
+            <div class="flex flex-wrap gap-gutter-sm" role="tablist" aria-label="Filter races by region">
+              <button type="button" data-filter="all" class="race-filter px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change">ALL ROUNDS</button>
+              <button type="button" data-filter="asia-pacific" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">ASIA-PACIFIC</button>
+              <button type="button" data-filter="europe" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">EUROPE</button>
+              <button type="button" data-filter="americas" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">AMERICAS</button>
+            </div>
+          </div>
+
+          <!-- Search, Sort & Promo Strip -->
+          <div class="box-office-toolbar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <input type="search" id="race-search" class="bo-input" placeholder="Search Grand Prix, city, or circuit…" autocomplete="off" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="race-count-label" class="font-mono text-xs text-on-surface-variant uppercase">9 Rounds</span>
+              <select id="race-sort" class="bo-select" aria-label="Sort races">
+                <option value="round">Sort: Round Order</option>
+                <option value="price-asc">Price: Low → High</option>
+                <option value="price-desc">Price: High → Low</option>
+                <option value="seats-desc">Seats Remaining</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="promo-ticker">
+            <span>ACTIVE PROMO CODES:</span>
+            <span class="promo-chip">PETRONAS15</span>
+            <span>15% off</span>
+            <span>·</span>
+            <span class="promo-chip">SILVER10</span>
+            <span>10% off</span>
+            <span>·</span>
+            <span class="promo-chip">W16VIP</span>
+            <span>$100 off $500+</span>
+          </div>
+
+          <div id="race-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+            <div class="text-on-surface-variant font-mono text-sm">Loading live race inventory…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERFORMANCE SECTION -->
+      <section id="technology" class="glass-band glass-band-alt py-section border-t border-outline-variant/60">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg border-b border-outline-variant pb-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">TELEMETRY // POWER &amp; EFFICIENCY</span>
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+                BENCHMARK NUMBERS
+              </h2>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">
+              FIA TECHNICAL REGULATIONS &amp; ILLUSTRATIVE TRACK ESTIMATES
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-outline-variant border border-outline-variant">
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">COMBINED OUTPUT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">1,000+ HP</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Peak combined internal combustion and hybrid electrical deployment.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">TOP SPEED</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">355+ KM/H</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Track-dependent maximum velocity with DRS open on low-downforce circuits.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">0–100 KM/H SPRINT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">ILLUSTRATIVE</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">2.6 SEC</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Launch acceleration off the grid under dry-weather race start conditions.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">MAX ENGINE SPEED</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">15,000 RPM</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Maximum rotational limit mandated by Formula 1 power unit regulations.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">MINIMUM WEIGHT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">798 KG</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Dry chassis and driver combined minimum weight without fuel.</p>
+            </div>
+
+            <div class="bg-surface p-gutter-xl flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">DISPLACEMENT</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">FIA VERIFIED</span>
+              </div>
+              <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-on-surface tabular-nums">1.6L V6</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">90-degree turbocharged six-cylinder internal combustion architecture.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE TEAM -->
+      <section id="team" class="glass-band glass-band-primary py-section border-t border-outline-variant/60">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">THE TEAM // DRIVER LINEUP</span>
+            <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
+              SILVER ARROWS PILOTS
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            <!-- George Russell -->
+            <article class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-sm overflow-hidden group">
+              <div class="relative aspect-[5/4] overflow-hidden">
+                <img src="assets/george-russell.jpg" alt="George Russell in Mercedes-AMG Petronas F1 racing suit" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-surface-enter ease-surface-enter">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"></div>
+                <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg flex items-end justify-between gap-gutter-md">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">UNITED KINGDOM // TEAM LEADER</span>
+                    <h3 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">GEORGE RUSSELL</h3>
+                  </div>
+                  <span data-design-text-token="mono-stat" class="font-display text-mono-stat text-primary tabular-nums">#63</span>
+                </div>
+              </div>
+              <div class="p-gutter-lg border-t border-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">DEBUT</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">2019 Melbourne</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">ROLE</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Lead Race Driver</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">FOCUS</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Qualifying &amp; Pace</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Kimi Antonelli (Asymmetrical Offset on Desktop) -->
+            <article class="lg:col-span-5 lg:mt-16 bg-surface-container border border-outline-variant rounded-sm overflow-hidden group">
+              <div class="relative aspect-[4/5] overflow-hidden">
+                <img src="assets/kimi-antonelli.jpg" alt="Kimi Antonelli in Mercedes-AMG Petronas F1 racing suit" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-surface-enter ease-surface-enter">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
+                <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg flex items-end justify-between gap-gutter-md">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">ITALY // NEXT GENERATION</span>
+                    <h3 data-design-text-token="headline-lg" class="font-display text-headline-lg text-on-surface uppercase">KIMI ANTONELLI</h3>
+                  </div>
+                  <span data-design-text-token="headline-lg" class="font-display text-headline-lg text-primary tabular-nums">#12</span>
+                </div>
+              </div>
+              <div class="p-gutter-lg border-t border-outline-variant grid grid-cols-2 gap-gutter-md">
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">PROGRAM</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Mercedes Junior</span>
+                </div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase block">ROLE</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Factory Race Driver</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="glass-footer border-t border-outline-variant/60">
+        <div class="h-0.5 w-full bg-primary"></div>
+        <div class="max-w-7xl mx-auto px-page-margin py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-md">
+            <svg class="w-8 h-8 text-on-surface" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"></circle>
+              <path d="M20 3V20M20 20L5.5 29M20 20L34.5 29" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+              <circle cx="20" cy="20" r="2.2" fill="#00D2BE"></circle>
+            </svg>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase">MERCEDES-AMG PETRONAS F1</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 ALL RIGHTS RESERVED</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <a href="#top" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">INSTAGRAM</a>
+            <a href="#top" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">X / TWITTER</a>
+            <a href="#top" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">YOUTUBE</a>
+            <a href="#top" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase hover:text-primary transition-colors duration-state-change">LINKEDIN</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Auth Modal (Login / Sign Up / Forgot & Reset Password) -->
+  <div id="modal-auth" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">PADDOCK ACCOUNT // AUTHENTICATION</span>
+          <h2 id="auth-modal-title" class="modal-title">Sign In to Book Tickets</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-auth" aria-label="Close">×</button>
+      </div>
+      <div id="auth-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Multi-Step Ticket Booking Modal -->
+  <div id="modal-booking" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow" id="booking-modal-eyebrow">GRAND PRIX TICKETS</span>
+          <h2 id="booking-modal-title" class="modal-title">Select Tickets</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-booking" aria-label="Close">×</button>
+      </div>
+      <div id="booking-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- My Bookings Dashboard Modal -->
+  <div id="modal-bookings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bookings-modal-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">ACCOUNT // ORDER HISTORY</span>
+          <h2 id="bookings-modal-title" class="modal-title">My Bookings &amp; E-Tickets</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-bookings" aria-label="Close">×</button>
+      </div>
+      <div id="bookings-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Profile & Password Settings Modal -->
+  <div id="modal-profile" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">ACCOUNT // PREFERENCES</span>
+          <h2 id="profile-modal-title" class="modal-title">Profile &amp; Security</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-profile" aria-label="Close">×</button>
+      </div>
+      <div id="profile-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Digital E-Ticket & Printable Pass Modal -->
+  <div id="modal-ticket" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title" hidden>
+    <div class="modal-dialog is-ticket">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">OFFICIAL DIGITAL PASS</span>
+          <h2 id="ticket-modal-title" class="modal-title">Your Grand Prix E-Ticket</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-ticket" aria-label="Close">×</button>
+      </div>
+      <div id="ticket-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+  <script src="booking.js" defer></script>
+</body>
+</html>
