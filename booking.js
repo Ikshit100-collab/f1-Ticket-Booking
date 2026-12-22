@@ -654,10 +654,94 @@
     }
   }
 
+  // ─── Hero Telemetry Strip & Featured Spotlight Banner ─────────────
+  let featuredClockTimer = null;
+  function updateHeroStatsAndSpotlight() {
+    const roundsEl = $('hs-rounds');
+    const seatsEl = $('hs-seats');
+    const fromEl = $('hs-from');
+    const banner = $('featured-race-banner');
+
+    if (roundsEl) roundsEl.textContent = state.races.length ? String(state.races.length) : '0';
+    const totalSeats = state.races.reduce((sum, r) => sum + (Number(r.totalAvailable) || 0), 0);
+    if (seatsEl) seatsEl.textContent = totalSeats.toLocaleString('en-US');
+    const minPrice = state.races.reduce((m, r) => (r.fromPrice > 0 && r.fromPrice < m ? r.fromPrice : m), Infinity);
+    if (fromEl) fromEl.textContent = Number.isFinite(minPrice) ? money(minPrice) : '—';
+
+    if (!banner || state.races.length === 0) {
+      if (banner) banner.hidden = true;
+      return;
+    }
+
+    const now = Date.now();
+    const upcoming = state.races
+      .filter((r) => {
+        const ts = new Date(r.eventStart || (r.isoDate ? `${r.isoDate}T14:00:00Z` : '')).getTime();
+        return Number.isFinite(ts) && ts > now;
+      })
+      .sort((a, b) => new Date(a.eventStart || a.isoDate).getTime() - new Date(b.eventStart || b.isoDate).getTime());
+
+    const featured = upcoming[0] || state.races[state.races.length - 1];
+    const startTs = new Date(featured.eventStart || (featured.isoDate ? `${featured.isoDate}T14:00:00Z` : '')).getTime();
+    const isUpcoming = Number.isFinite(startTs) && startTs > now;
+
+    if (featuredClockTimer) { clearInterval(featuredClockTimer); featuredClockTimer = null; }
+
+    const clockHtml = isUpcoming
+      ? `<div class="featured-clock" id="ft-clock">
+           <div class="clock-unit"><strong id="ft-d">00</strong><span>Days</span></div>
+           <div class="clock-unit"><strong id="ft-h">00</strong><span>Hrs</span></div>
+           <div class="clock-unit"><strong id="ft-m">00</strong><span>Min</span></div>
+           <div class="clock-unit"><strong id="ft-s">00</strong><span>Sec</span></div>
+         </div>`
+      : `<div class="featured-clock"><div class="clock-unit" style="min-width:140px;"><strong>${esc(featured.seasonYear)}</strong><span>Season Finale · Ended</span></div></div>`;
+
+    banner.hidden = false;
+    banner.innerHTML = `
+      <div>
+        <div class="featured-eyebrow">
+          <span class="pulse-dot"></span>
+          <span>${isUpcoming ? 'NEXT GRAND PRIX SPOTLIGHT' : 'FEATURED GRAND PRIX'} · ROUND ${String(featured.round).padStart(2, '0')}</span>
+        </div>
+        <h3 class="featured-title">${esc(featured.name)}</h3>
+        <p class="featured-sub">${esc(featured.city)}, ${esc(featured.country)} · ${esc(featured.circuit)} · ${esc(featured.dateLabel)} ${featured.seasonYear} (${esc(featured.timezone)})</p>
+      </div>
+      ${clockHtml}
+      <div class="featured-actions">
+        <button type="button" class="btn-secondary-dark" id="ft-detail-btn">Travel &amp; Details</button>
+        <button type="button" class="book-btn" id="ft-book-btn" ${featured.totalAvailable === 0 ? 'disabled' : ''}>${featured.totalAvailable === 0 ? 'Sold Out' : `Book From ${money(featured.fromPrice)} →`}</button>
+      </div>
+    `;
+
+    $('ft-detail-btn')?.addEventListener('click', () => {
+      window.SA_RACE_DETAIL?.open(featured, {
+        sb, user: state.user, isWishlisted: state.wishlist.has(featured.id),
+        onToggleWishlist: toggleWishlist, onBookRace: openBookingWizard, openModal, closeModal
+      });
+    });
+    $('ft-book-btn')?.addEventListener('click', () => openBookingWizard(featured.id));
+
+    if (isUpcoming) {
+      const tickClock = () => {
+        const dEl = $('ft-d');
+        if (!dEl) { clearInterval(featuredClockTimer); return; }
+        const diff = Math.max(0, startTs - Date.now());
+        dEl.textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+        $('ft-h').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+        $('ft-m').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        $('ft-s').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+      };
+      tickClock();
+      featuredClockTimer = setInterval(tickClock, 1000);
+    }
+  }
+
   // ─── Race Calendar / Discovery ────────────────────────────────────
   function renderRaces() {
     const grid = $('race-grid');
     if (!grid) return;
+
+    updateHeroStatsAndSpotlight();
 
     if (state.schemaMissing) {
       $('race-count-label').textContent = 'Setup Required';
@@ -714,6 +798,11 @@
               </div>
             </div>
             <p class="race-circuit" style="margin-top:.7rem;">${esc(r.city)}, ${esc(r.country)} · ${esc(r.circuit)}</p>
+            <div class="race-chips">
+              <span class="race-chip">${esc(r.region.replace('-', ' '))}</span>
+              <span class="race-chip">${esc(r.timezone)}</span>
+              <span class="race-chip">${esc(r.length)}</span>
+            </div>
             <div class="race-avail-bar"><div class="race-avail-fill ${pctLeft < 28 ? 'is-low' : ''}" style="width:${pctLeft}%"></div></div>
             <div class="race-meta-row">
               <span>${r.laps} LAPS · ${esc(cd.state === 'upcoming' ? `${cd.days}d away` : cd.label)}</span>
@@ -1210,6 +1299,13 @@
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
     bindCalendarControls();
+    const backTop = $('btn-back-top');
+    if (backTop) {
+      window.addEventListener('scroll', () => {
+        backTop.classList.toggle('is-visible', window.scrollY > window.innerHeight * 0.65);
+      }, { passive: true });
+      backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    }
     $('hero-cta-auth')?.addEventListener('click', () => {
       if (state.user) openCustomerDashboard('overview');
       else openAuthModal('login');

@@ -242,6 +242,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="trust-sep">·</span>
             <span>Move cursor to shift car</span>
           </div>
+
+          <div id="hero-stats-strip" class="hero-stats-strip" aria-label="Live platform statistics">
+            <div class="hero-stat-item">
+              <strong id="hs-rounds">—</strong>
+              <span>Published Rounds</span>
+            </div>
+            <div class="hero-stat-item">
+              <strong id="hs-seats">—</strong>
+              <span>Seats Remaining</span>
+            </div>
+            <div class="hero-stat-item">
+              <strong id="hs-from">—</strong>
+              <span>3-Day Passes From</span>
+            </div>
+            <div class="hero-stat-item">
+              <strong>10 MIN</strong>
+              <span>Atomic Seat Hold</span>
+            </div>
+          </div>
         </div>
 
         <a href="#calendar" class="scroll-cue hero-scroll-cue" aria-label="Scroll down to race tickets">
@@ -274,6 +293,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <button type="button" data-filter="americas" class="race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change">AMERICAS</button>
             </div>
           </div>
+
+          <!-- Featured / Next Grand Prix Spotlight Banner -->
+          <div id="featured-race-banner" class="featured-banner" hidden></div>
 
           <!-- Search, Sort & Promo Strip -->
           <div class="box-office-toolbar">
@@ -568,6 +590,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Subtle Floating Back-to-Top Button -->
+  <button type="button" id="btn-back-top" class="back-top-btn" aria-label="Back to top" title="Back to top">↑</button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
