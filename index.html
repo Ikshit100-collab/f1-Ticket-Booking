@@ -99,6 +99,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </script>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="booking.css" />
+  <link rel="stylesheet" href="src/home/homepage-features.css" />
 </head>
 <body class="is-loading">
   <a href="#calendar" class="skip-link">Skip to Race Calendar</a>
@@ -294,10 +295,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
+          <!-- Currency, Timezone & Price Alert Toolbar -->
+          <div class="prefs-bar" aria-label="Display preferences">
+            <div class="prefs-group">
+              <label class="prefs-label" for="pref-currency">Currency</label>
+              <select id="pref-currency" class="bo-select" aria-label="Display currency">
+                <option value="USD">USD ($ — Authoritative)</option>
+                <option value="EUR">EUR (€ — Est.)</option>
+                <option value="GBP">GBP (£ — Est.)</option>
+                <option value="INR">INR (₹ — Est.)</option>
+              </select>
+              <label class="prefs-label" for="pref-timezone">Time Zone</label>
+              <select id="pref-timezone" class="bo-select" aria-label="Display time zone">
+                <option value="event">Event Local Time</option>
+                <option value="local">My Browser Time</option>
+                <option value="utc">UTC</option>
+              </select>
+            </div>
+            <div class="prefs-group">
+              <button type="button" id="btn-open-alerts" class="btn-secondary-dark" style="padding:.42rem .75rem;font-size:.66rem;">🔔 Price Alerts &amp; Reminders</button>
+              <span class="prefs-note">Display conversions are indicative; checkout bills in USD.</span>
+            </div>
+          </div>
+
           <!-- Featured / Next Grand Prix Spotlight Banner -->
           <div id="featured-race-banner" class="featured-banner" hidden></div>
 
-          <!-- Search, Sort & Promo Strip -->
+          <!-- Recently Viewed Races Strip -->
+          <div id="sa-recent-strip" class="recent-strip" hidden></div>
+
+          <!-- Search, Sort & Smart Race Finder -->
           <div class="box-office-toolbar">
             <div class="search-wrap">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -326,6 +353,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
+          <div class="smart-finder-grid" aria-label="Smart Race Finder filters">
+            <select id="race-country" class="bo-select" aria-label="Filter by country">
+              <option value="all">All Countries</option>
+            </select>
+            <select id="race-tier-filter" class="bo-select" aria-label="Filter by ticket category">
+              <option value="all">Any Ticket Category</option>
+              <option value="ga">General Admission</option>
+              <option value="grandstand">Trackside Grandstand</option>
+              <option value="platinum">Turn 1 Platinum</option>
+              <option value="vip">Hospitality Lounge</option>
+            </select>
+            <input type="number" id="race-budget" class="bo-select" min="0" placeholder="Max 3-Day Budget ($ USD)" aria-label="Maximum budget in USD" />
+            <input type="month" id="race-month" class="bo-select" aria-label="Filter by race month" />
+            <button type="button" id="race-reset-filters" class="btn-secondary-dark" style="padding:.48rem .75rem;font-size:.66rem;">Reset Filters</button>
+          </div>
+
           <div id="calendar-data-notice" class="promo-ticker" style="border-style:solid;border-color:rgba(255,255,255,0.12);background:rgba(12,17,20,0.65);">
             <span>Have an authorised promotion code? Apply it in Step 2 of checkout. Demo codes are disabled until activated by an administrator.</span>
           </div>
@@ -333,6 +376,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div id="race-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             <div class="text-on-surface-variant font-mono text-sm">Loading live race inventory…</div>
           </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE DISCOVERY BAND (Carousel, World Map, Tiers, Circuit Explorer, Calculator, Editorial) -->
+      <section id="discover" class="glass-band glass-band-alt py-section border-t border-outline-variant/60">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-16">
+          <div id="sa-carousel-section"></div>
+          <div id="sa-world-map-section"></div>
+          <div id="sa-tiers-section"></div>
+          <div id="sa-explorer-section"></div>
+          <div id="sa-calculator-section"></div>
+          <div id="sa-editorial-section"></div>
         </div>
       </section>
 
@@ -588,6 +643,59 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <!-- Race Comparison Modal -->
+  <div id="modal-compare" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">SIDE-BY-SIDE COMPARISON</span>
+          <h2 id="compare-modal-title" class="modal-title">Compare Grand Prix Weekends</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-compare" aria-label="Close">×</button>
+      </div>
+      <div id="compare-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Price Alerts & Race Reminders Modal -->
+  <div id="modal-alerts" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="alerts-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">NOTIFICATIONS // SUPABASE</span>
+          <h2 id="alerts-modal-title" class="modal-title">Price Alerts &amp; Race Reminders</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-alerts" aria-label="Close">×</button>
+      </div>
+      <div id="alerts-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Race Compare / Action Bar -->
+  <div id="sa-sticky-bar" class="sticky-action-bar" role="region" aria-label="Selected races comparison bar">
+    <span id="sa-sticky-info" class="sticky-info">0 races selected</span>
+    <div class="sticky-btns">
+      <button type="button" id="sa-sticky-clear" class="btn-secondary-dark" style="padding:.4rem .7rem;font-size:.66rem;">Clear</button>
+      <button type="button" id="sa-sticky-compare" class="book-btn" style="padding:.4rem .8rem;font-size:.66rem;" disabled>Compare →</button>
+    </div>
+  </div>
+
+  <!-- Support Assistant Floating Button & Panel -->
+  <button type="button" id="sa-assistant-fab" class="assistant-fab" aria-label="Open support assistant">
+    <span aria-hidden="true">?</span>
+    <span class="fab-label">Support &amp; FAQs</span>
+  </button>
+  <aside id="sa-assistant-panel" class="assistant-panel" aria-label="Support assistant" hidden>
+    <div class="assistant-head">
+      <div>
+        <div class="prefs-label" style="color:#00d2be;">SILVER ARROW ASSISTANT</div>
+        <strong style="font-size:.9rem;color:#fff;">FAQs &amp; Live Support</strong>
+      </div>
+      <button type="button" id="sa-assistant-close" class="modal-close" aria-label="Close assistant">×</button>
+    </div>
+    <div id="sa-assistant-body" class="assistant-body"></div>
+  </aside>
+
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
@@ -602,6 +710,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="src/races/race-detail.js" defer></script>
   <script src="src/dashboard/customer-dashboard.js" defer></script>
   <script src="src/admin/admin-portal.js" defer></script>
+  <script src="src/home/homepage-features.js" defer></script>
   <script src="app.js" defer></script>
   <script src="booking.js" defer></script>
 </body>

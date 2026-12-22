@@ -128,7 +128,7 @@ Check 'CSP allows jsDelivr & Razorpay' (($vercel -match 'cdn\.jsdelivr\.net') -a
 try {
     $h = Invoke-WebRequest -Uri "$BaseUrl/api/health" -UseBasicParsing -TimeoutSec 5
     Check 'GET /api/health returns 200' ($h.StatusCode -eq 200)
-    foreach ($p in @('/', '/styles.css', '/booking.css', '/app.js', '/booking.js', '/supabase-config.js', '/src/core/config.js', '/src/utils/format.js', '/src/races/race-detail.js', '/src/dashboard/customer-dashboard.js', '/src/admin/admin-portal.js', '/assets/george-russell.jpg', '/assets/kimi-antonelli.jpg', '/frames/ezgif-frame-001.jpg', '/frames/ezgif-frame-156.jpg')) {
+    foreach ($p in @('/', '/styles.css', '/booking.css', '/src/home/homepage-features.css', '/app.js', '/booking.js', '/supabase-config.js', '/src/core/config.js', '/src/utils/format.js', '/src/races/race-detail.js', '/src/dashboard/customer-dashboard.js', '/src/admin/admin-portal.js', '/src/home/homepage-features.js', '/assets/george-russell.jpg', '/assets/kimi-antonelli.jpg', '/frames/ezgif-frame-001.jpg', '/frames/ezgif-frame-156.jpg')) {
         $r = Invoke-WebRequest -Uri "$BaseUrl$p" -Method Head -UseBasicParsing -TimeoutSec 5
         Check "GET $p" ($r.StatusCode -eq 200)
     }

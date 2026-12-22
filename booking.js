@@ -38,6 +38,10 @@
     filterRegion: 'all',
     filterSeason: 'all',
     filterAvail: 'all',
+    filterCountry: 'all',
+    filterTier: 'all',
+    filterBudget: 0,
+    filterMonth: '',
     searchQuery: '',
     sortBy: 'round',
     authTab: 'login',
@@ -277,11 +281,20 @@
 
   function populateSeasonSelect() {
     const sel = $('race-season');
-    if (!sel) return;
-    const prev = state.filterSeason;
-    sel.innerHTML = `<option value="all">All Seasons</option>` +
-      state.seasons.map((s) => `<option value="${esc(s.year)}">${esc(s.label || `${s.year} Season`)}</option>`).join('');
-    sel.value = prev;
+    if (sel) {
+      const prev = state.filterSeason;
+      sel.innerHTML = `<option value="all">All Seasons</option>` +
+        state.seasons.map((s) => `<option value="${esc(s.year)}">${esc(s.label || `${s.year} Season`)}</option>`).join('');
+      sel.value = prev;
+    }
+    const cSel = $('race-country');
+    if (cSel) {
+      const prevC = state.filterCountry;
+      const countries = [...new Set(state.races.map((r) => r.country).filter(Boolean))].sort();
+      cSel.innerHTML = `<option value="all">All Countries</option>` +
+        countries.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      cSel.value = prevC;
+    }
   }
 
   async function fetchSeatMap(raceId, tierId) {
@@ -376,6 +389,7 @@
     await Promise.all([fetchRacesAndSeasons(), refreshActiveBookingsAndWishlist()]);
     renderAuthSlot();
     renderRaces();
+    window.SA_HOME_FEATURES?.refresh(true);
   }
 
   // ─── Top Bar Auth Slot & Hero CTA ─────────────────────────────────
@@ -753,11 +767,15 @@
     let list = state.races.filter((r) => {
       const regOk = state.filterRegion === 'all' || r.region === state.filterRegion;
       const seaOk = state.filterSeason === 'all' || String(r.seasonYear) === String(state.filterSeason);
+      const cntOk = state.filterCountry === 'all' || r.country === state.filterCountry;
+      const tierOk = state.filterTier === 'all' || r.tiers.some((t) => t.id === state.filterTier && t.remaining > 0);
+      const budgetOk = !state.filterBudget || r.fromPrice <= state.filterBudget;
+      const monthOk = !state.filterMonth || String(r.isoDate || '').startsWith(state.filterMonth);
       const avOk = state.filterAvail === 'all'
         || (state.filterAvail === 'available' && r.totalAvailable > 0)
         || (state.filterAvail === 'limited' && r.totalAvailable > 0 && r.totalAvailable <= 65);
       const qOk = !q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.country.toLowerCase().includes(q) || r.circuit.toLowerCase().includes(q);
-      return regOk && seaOk && avOk && qOk;
+      return regOk && seaOk && cntOk && tierOk && budgetOk && monthOk && avOk && qOk;
     });
 
     if (state.sortBy === 'price-asc') list.sort((a, b) => a.fromPrice - b.fromPrice);
@@ -783,6 +801,14 @@
       const pctLeft = Math.round((r.totalAvailable / Math.max(1, maxCap)) * 100);
       const soldOut = r.totalAvailable === 0;
       const saved = state.wishlist.has(r.id);
+      const hf = window.SA_HOME_FEATURES;
+      const pop = hf?.getPopularity?.(r.id);
+      const confirmed = Number(pop?.confirmed_bookings || 0);
+      const holds = Number(pop?.active_holds || 0);
+      const popLabel = confirmed > 0 ? `${confirmed} booked` : (holds > 0 ? `${holds} held` : 'New');
+      const compared = hf?.isCompared?.(r.id);
+      const displayPrice = hf ? hf.fmtMoney(r.fromPrice) : money(r.fromPrice);
+      const displayTz = hf ? hf.resolveTz(r) : r.timezone;
       const cd = U().computeCountdown(r.eventStart || (r.isoDate ? `${r.isoDate}T14:00:00Z` : null), r.eventEnd);
       return `
         <article class="race-card-live">
@@ -800,8 +826,9 @@
             <p class="race-circuit" style="margin-top:.7rem;">${esc(r.city)}, ${esc(r.country)} · ${esc(r.circuit)}</p>
             <div class="race-chips">
               <span class="race-chip">${esc(r.region.replace('-', ' '))}</span>
-              <span class="race-chip">${esc(r.timezone)}</span>
+              <span class="race-chip">${esc(displayTz)}</span>
               <span class="race-chip">${esc(r.length)}</span>
+              <span class="pop-badge ${confirmed > 0 || holds > 0 ? '' : 'is-neutral'}">${esc(popLabel)}</span>
             </div>
             <div class="race-avail-bar"><div class="race-avail-fill ${pctLeft < 28 ? 'is-low' : ''}" style="width:${pctLeft}%"></div></div>
             <div class="race-meta-row">
@@ -812,19 +839,24 @@
           <div class="race-card-foot">
             <div>
               <span class="race-price-label">From (3-Day)</span>
-              <span class="race-price-val">${money(r.fromPrice)}</span>
+              <span class="race-price-val">${displayPrice}</span>
             </div>
-            <div style="display:flex;gap:.45rem;align-items:center;">
-              <button type="button" class="btn-secondary-dark" style="padding:.62rem .75rem;" data-detail-race="${esc(r.id)}">Details</button>
-              <button type="button" class="book-btn" data-book-race="${esc(r.id)}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'Sold Out' : 'Book →'}</button>
+            <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="compare-chk-btn ${compared ? 'is-selected' : ''}" data-compare-race="${esc(r.id)}" aria-pressed="${Boolean(compared)}">${compared ? '✓ Compared' : '+ Compare'}</button>
+              <button type="button" class="btn-secondary-dark" style="padding:.52rem .68rem;" data-detail-race="${esc(r.id)}">Details</button>
+              <button type="button" class="book-btn" style="padding:.52rem .8rem;" data-book-race="${esc(r.id)}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'Sold Out' : 'Book →'}</button>
             </div>
           </div>
         </article>
       `;
     }).join('');
 
-    grid.querySelectorAll('[data-book-race]').forEach((b) => b.addEventListener('click', () => openBookingWizard(b.dataset.bookRace)));
+    grid.querySelectorAll('[data-book-race]').forEach((b) => b.addEventListener('click', () => {
+      window.SA_HOME_FEATURES?.recordRecent(b.dataset.bookRace);
+      openBookingWizard(b.dataset.bookRace);
+    }));
     grid.querySelectorAll('[data-detail-race]').forEach((b) => b.addEventListener('click', () => {
+      window.SA_HOME_FEATURES?.recordRecent(b.dataset.detailRace);
       const race = state.races.find((x) => x.id === b.dataset.detailRace);
       if (race) window.SA_RACE_DETAIL?.open(race, {
         sb, user: state.user, isWishlisted: state.wishlist.has(race.id),
@@ -832,6 +864,10 @@
       });
     }));
     grid.querySelectorAll('[data-wl-toggle]').forEach((b) => b.addEventListener('click', () => toggleWishlist(b.dataset.wlToggle)));
+    grid.querySelectorAll('[data-compare-race]').forEach((b) => b.addEventListener('click', () => {
+      window.SA_HOME_FEATURES?.toggleCompare(b.dataset.compareRace);
+      renderRaces();
+    }));
   }
 
   function bindCalendarControls() {
@@ -850,6 +886,23 @@
     $('race-season')?.addEventListener('change', (e) => { state.filterSeason = e.target.value; renderRaces(); });
     $('race-avail')?.addEventListener('change', (e) => { state.filterAvail = e.target.value; renderRaces(); });
     $('race-sort')?.addEventListener('change', (e) => { state.sortBy = e.target.value; renderRaces(); });
+    $('race-country')?.addEventListener('change', (e) => { state.filterCountry = e.target.value; renderRaces(); });
+    $('race-tier-filter')?.addEventListener('change', (e) => { state.filterTier = e.target.value; renderRaces(); });
+    $('race-budget')?.addEventListener('input', (e) => { state.filterBudget = Number(e.target.value) || 0; renderRaces(); });
+    $('race-month')?.addEventListener('change', (e) => { state.filterMonth = e.target.value; renderRaces(); });
+    $('race-reset-filters')?.addEventListener('click', () => {
+      state.filterRegion = 'all'; state.filterSeason = 'all'; state.filterAvail = 'all';
+      state.filterCountry = 'all'; state.filterTier = 'all'; state.filterBudget = 0; state.filterMonth = ''; state.searchQuery = ''; state.sortBy = 'round';
+      ['race-search', 'race-budget', 'race-month'].forEach((id) => { const el = $(id); if (el) el.value = ''; });
+      ['race-season', 'race-avail', 'race-country', 'race-tier-filter'].forEach((id) => { const el = $(id); if (el) el.value = 'all'; });
+      if ($('race-sort')) $('race-sort').value = 'round';
+      document.querySelectorAll('.race-filter').forEach((b) => {
+        b.className = b.dataset.filter === 'all'
+          ? 'race-filter px-gutter-md py-gutter-sm bg-primary text-on-primary border border-primary rounded-sm font-label text-label-sm uppercase transition-colors duration-state-change'
+          : 'race-filter px-gutter-md py-gutter-sm bg-surface-container text-on-surface-variant border border-outline-variant rounded-sm font-label text-label-sm uppercase hover:border-primary hover:text-primary transition-colors duration-state-change';
+      });
+      renderRaces();
+    });
   }
 
   // ─── Booking Wizard (Creates AWAITING_PAYMENT + 10-min hold!) ─────
@@ -1346,6 +1399,29 @@
       }
       renderAuthSlot();
       renderRaces();
+
+      window.SA_HOME_API = {
+        sb,
+        getRaces: () => state.races,
+        getUser: () => state.user,
+        openModal,
+        closeModal,
+        openAuth: openAuthModal,
+        openBooking: openBookingWizard,
+        openDetail: (raceId) => {
+          const race = state.races.find((x) => x.id === raceId);
+          if (race) window.SA_RACE_DETAIL?.open(race, {
+            sb, user: state.user, isWishlisted: state.wishlist.has(race.id),
+            onToggleWishlist: toggleWishlist, onBookRace: openBookingWizard, openModal, closeModal
+          });
+        },
+        rerenderRaces: renderRaces,
+        validatePromo: validatePromoCode,
+        toast
+      };
+      window.SA_HOME_FEATURES?.init();
+      // Re-render race cards once popularity RPC resolves
+      setTimeout(() => renderRaces(), 650);
     } catch (err) {
       toast(err.message || 'Initialization failed.', true);
     }
