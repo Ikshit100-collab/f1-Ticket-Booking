@@ -7,6 +7,7 @@ const {
   supabaseServiceFetch,
   verifyRazorpaySignature
 } = require('../_lib/supabase');
+const { sendEmail } = require('../_lib/email');
 
 // Idempotent Razorpay webhook handler (raw body HMAC-SHA256 verification).
 module.exports = async function handler(req, res) {
@@ -19,6 +20,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 503, { error: 'Webhook secret not configured.' });
   }
 
+  let eventId = null;
   try {
     const raw = await readRawBody(req);
     const sig = String(req.headers['x-razorpay-signature'] || '');
@@ -27,31 +29,33 @@ module.exports = async function handler(req, res) {
     }
 
     const event = JSON.parse(raw.toString('utf8'));
-    const eventId = String(req.headers['x-razorpay-event-id'] || event.id || `${event.event}:${event.created_at || Date.now()}`);
+    eventId = String(req.headers['x-razorpay-event-id'] || event.id || `${event.event}:${event.created_at || Date.now()}`);
     const eventType = String(event.event || 'unknown');
 
-    // Idempotency check
-    const existing = await supabaseServiceFetch(`/rest/v1/webhook_events?select=id&provider=eq.razorpay&event_id=eq.${encodeURIComponent(eventId)}&limit=1`);
-    if (Array.isArray(existing) && existing.length > 0) {
-      return sendJson(res, 200, { ok: true, duplicate: true });
-    }
-
-    await supabaseServiceFetch('/rest/v1/webhook_events', {
-      method: 'POST',
-      body: {
-        provider: 'razorpay',
-        event_id: eventId,
-        event_type: eventType,
-        status: 'RECEIVED',
-        payload_summary: { account_id: event.account_id || null }
+    // Atomic idempotency insert — duplicate concurrent delivery hits unique constraint (409)
+    try {
+      await supabaseServiceFetch('/rest/v1/webhook_events', {
+        method: 'POST',
+        body: {
+          provider: 'razorpay',
+          event_id: eventId,
+          event_type: eventType,
+          status: 'RECEIVED',
+          payload_summary: { account_id: event.account_id || null }
+        }
+      });
+    } catch (dupErr) {
+      if (dupErr.status === 409) {
+        return sendJson(res, 200, { ok: true, duplicate: true });
       }
-    });
+      throw dupErr;
+    }
 
     if (eventType === 'payment.captured') {
       const entity = event.payload?.payment?.entity;
       const bookingId = entity?.notes?.booking_id;
       if (bookingId && entity?.id && entity?.order_id) {
-        await supabaseServiceFetch('/rest/v1/rpc/confirm_paid_booking', {
+        const result = await supabaseServiceFetch('/rest/v1/rpc/confirm_paid_booking', {
           method: 'POST',
           body: {
             p_booking_id: bookingId,
@@ -63,6 +67,26 @@ module.exports = async function handler(req, res) {
             p_is_test: rzp.isTest
           }
         });
+        if (!result?.alreadyConfirmed && !result?.conflict && result?.booking?.holder_email) {
+          await sendEmail({
+            userId: result.booking.user_id,
+            to: result.booking.holder_email,
+            subject: `Silver Arrow Booking Confirmed — ${result.booking.reference}`,
+            template: 'booking_confirmed_webhook',
+            html: `<h2>Booking Confirmed${rzp.isTest ? ' (SANDBOX TEST)' : ''}</h2>
+                   <p>Reference: <strong>${result.booking.reference}</strong></p>
+                   <p>Event: ${result.booking.race_name}</p>`
+          }).catch(() => {});
+        }
+      }
+    } else if (eventType === 'payment.authorized') {
+      const entity = event.payload?.payment?.entity;
+      const bookingId = entity?.notes?.booking_id;
+      if (bookingId) {
+        await supabaseServiceFetch(`/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&status=in.(PENDING,AWAITING_PAYMENT)`, {
+          method: 'PATCH',
+          body: { status: 'PAYMENT_PROCESSING', updated_at: new Date().toISOString() }
+        });
       }
     } else if (eventType === 'payment.failed') {
       const entity = event.payload?.payment?.entity;
@@ -72,26 +96,27 @@ module.exports = async function handler(req, res) {
           method: 'PATCH',
           body: { status: 'PAYMENT_FAILED', updated_at: new Date().toISOString() }
         });
+        if (entity?.order_id) {
+          await supabaseServiceFetch(`/rest/v1/payments?provider_order_id=eq.${encodeURIComponent(entity.order_id)}`, {
+            method: 'PATCH',
+            body: {
+              status: 'FAILED',
+              failure_reason: String(entity.error_description || 'Payment failed').slice(0, 300),
+              updated_at: new Date().toISOString()
+            }
+          }).catch(() => {});
+        }
       }
     } else if (eventType === 'refund.processed') {
       const entity = event.payload?.refund?.entity;
       if (entity?.id) {
-        const updatedRefunds = await supabaseServiceFetch(`/rest/v1/refunds?provider_refund_id=eq.${encodeURIComponent(entity.id)}`, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=representation' },
-          body: { status: 'PROCESSED', updated_at: new Date().toISOString() }
+        await supabaseServiceFetch('/rest/v1/rpc/complete_refund', {
+          method: 'POST',
+          body: {
+            p_provider_refund_id: entity.id,
+            p_amount_minor: Number.isFinite(Number(entity.amount)) ? Number(entity.amount) : null
+          }
         });
-        const rRow = Array.isArray(updatedRefunds) ? updatedRefunds[0] : null;
-        if (rRow?.booking_id) {
-          await supabaseServiceFetch(`/rest/v1/bookings?id=eq.${encodeURIComponent(rRow.booking_id)}`, {
-            method: 'PATCH',
-            body: { status: 'REFUNDED', updated_at: new Date().toISOString() }
-          });
-          await supabaseServiceFetch(`/rest/v1/tickets?booking_id=eq.${encodeURIComponent(rRow.booking_id)}`, {
-            method: 'PATCH',
-            body: { status: 'REFUNDED' }
-          });
-        }
       }
     } else if (eventType === 'refund.failed') {
       const entity = event.payload?.refund?.entity;
@@ -111,6 +136,12 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, { ok: true });
   } catch (err) {
     console.error('razorpay webhook error:', err.message);
+    if (eventId) {
+      await supabaseServiceFetch(`/rest/v1/webhook_events?provider=eq.razorpay&event_id=eq.${encodeURIComponent(eventId)}`, {
+        method: 'PATCH',
+        body: { status: 'FAILED', payload_summary: { error: String(err.message).slice(0, 200) } }
+      }).catch(() => {});
+    }
     return sendJson(res, 500, { error: 'Webhook processing error.' });
   }
 };

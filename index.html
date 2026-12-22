@@ -101,6 +101,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link rel="stylesheet" href="booking.css" />
 </head>
 <body class="is-loading">
+  <a href="#calendar" class="skip-link">Skip to Race Calendar</a>
 
   <!-- Initial Preload Curtain -->
   <div id="loader" class="loader" aria-live="polite">
@@ -509,41 +510,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <!-- My Bookings Dashboard Modal -->
-  <div id="modal-bookings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bookings-modal-title" hidden>
-    <div class="modal-dialog is-wide">
-      <div class="modal-head">
-        <div>
-          <span class="modal-eyebrow">ACCOUNT // ORDER HISTORY</span>
-          <h2 id="bookings-modal-title" class="modal-title">My Bookings &amp; E-Tickets</h2>
-        </div>
-        <button type="button" class="modal-close" data-close-modal="modal-bookings" aria-label="Close">×</button>
-      </div>
-      <div id="bookings-modal-body" class="modal-body"></div>
-    </div>
-  </div>
-
-  <!-- Profile & Password Settings Modal -->
-  <div id="modal-profile" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
-    <div class="modal-dialog">
-      <div class="modal-head">
-        <div>
-          <span class="modal-eyebrow">ACCOUNT // PREFERENCES</span>
-          <h2 id="profile-modal-title" class="modal-title">Profile &amp; Security</h2>
-        </div>
-        <button type="button" class="modal-close" data-close-modal="modal-profile" aria-label="Close">×</button>
-      </div>
-      <div id="profile-modal-body" class="modal-body"></div>
-    </div>
-  </div>
-
   <!-- Digital E-Ticket & Printable Pass Modal -->
   <div id="modal-ticket" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title" hidden>
     <div class="modal-dialog is-ticket">
       <div class="modal-head">
         <div>
-          <span class="modal-eyebrow">OFFICIAL DIGITAL PASS</span>
-          <h2 id="ticket-modal-title" class="modal-title">Your Grand Prix E-Ticket</h2>
+          <span class="modal-eyebrow">DIGITAL PASS &amp; SUMMARY</span>
+          <h2 id="ticket-modal-title" class="modal-title">Your Grand Prix Digital Ticket</h2>
         </div>
         <button type="button" class="modal-close" data-close-modal="modal-ticket" aria-label="Close">×</button>
       </div>
@@ -597,6 +570,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script src="supabase-config.js" defer></script>
   <script src="src/core/config.js" defer></script>
   <script src="src/utils/format.js" defer></script>

@@ -123,7 +123,12 @@
                     </div>
                     <span class="status-pill ${u.statusBadgeClass(t.status)}">${u.esc(t.status)}</span>
                   </div>
-                  <div style="font-size:.74rem;color:#8f9ea6;">Opaque QR verification token is hashed server-side and never contains personal customer data.</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.65rem;">
+                    <span style="font-size:.74rem;color:#8f9ea6;">Opaque QR verification token contains zero personal customer data.</span>
+                    ${['VALID', 'CHECKED_IN'].includes(t.status)
+                      ? `<button type="button" class="book-btn" data-view-ticket-pass="${u.esc(t.id)}">View Pass &amp; QR</button>`
+                      : ''}
+                  </div>
                 </div>`).join('')}</div>`;
         } else if (activeTab === 'wishlist') {
           const { data, error } = await sb.from('wishlists').select('race_id, created_at').eq('user_id', user.id).order('created_at', { ascending: false });
@@ -264,6 +269,14 @@
               </div>
               <p style="font-size:.76rem;color:#8f9ea6;">Role: <strong style="color:#56fae5;">${u.esc(ctx.role || 'customer')}</strong> · Email: ${u.esc(user.email)}</p>
             </form>
+            <div class="danger-zone">
+              <div class="field-label" style="margin:0 0 .35rem;color:#ff8e86;">Account Deletion Request</div>
+              <p style="font-size:.78rem;color:#c5d1d6;margin-bottom:.75rem;">Submit a permanent account deletion request. For booking reconciliation and refund compliance, an administrator reviews requests and records completion in the audit log.</p>
+              <form id="dash-form-delete" class="promo-inline">
+                <input type="text" id="dp-del-reason" class="bo-input" placeholder="Optional reason for leaving" />
+                <button type="submit" class="btn-danger-outline">Request Deletion</button>
+              </form>
+            </div>
           `;
         }
 
@@ -285,6 +298,9 @@
     function bindContentEvents() {
       body.querySelectorAll('[data-open-booking-summary]').forEach((btn) => {
         btn.addEventListener('click', () => ctx.openBookingSummaryById(btn.dataset.openBookingSummary));
+      });
+      body.querySelectorAll('[data-view-ticket-pass]').forEach((btn) => {
+        btn.addEventListener('click', () => ctx.openTicketPassById?.(btn.dataset.viewTicketPass));
       });
       body.querySelectorAll('[data-pay-booking]').forEach((btn) => {
         btn.addEventListener('click', () => ctx.initiatePaymentForBooking(btn.dataset.payBooking));
@@ -373,6 +389,18 @@
           ctx.toast('Password updated.');
         } catch (err) {
           ctx.toast(err.message || 'Password update failed.', true);
+        }
+      });
+      body.querySelector('#dash-form-delete')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!confirm('Submit a permanent account deletion request?')) return;
+        try {
+          const reason = document.getElementById('dp-del-reason')?.value.trim() || '';
+          const { error } = await sb.rpc('request_account_deletion', { p_reason: reason });
+          if (error) throw error;
+          ctx.toast('Account deletion request logged with support.');
+        } catch (err) {
+          ctx.toast(err.message || 'Failed to submit deletion request (run migration 003 first).', true);
         }
       });
     }

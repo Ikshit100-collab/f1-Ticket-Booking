@@ -112,14 +112,36 @@
     return map[score];
   }
 
-  // Deterministic visual QR renderer for OPAQUE verification tokens ONLY.
+  function formatHoldRemaining(expiresAtIso) {
+    if (!expiresAtIso) return null;
+    const ms = new Date(expiresAtIso).getTime() - Date.now();
+    if (!Number.isFinite(ms)) return null;
+    if (ms <= 0) return { expired: true, label: 'Expired' };
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return { expired: false, label: `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` };
+  }
+
+  // Standards-compliant ISO/IEC 18004 QR SVG renderer for OPAQUE verification tokens ONLY.
   // Never pass customer names, emails, or card metadata into this function.
-  // For scannable GS1/ISO QR codes in production, load an audited QR encoder library.
+  // Uses qrcode-generator (jsDelivr CDN) when available; falls back cleanly with notice if offline.
   function generateOpaqueQrSvg(opaqueToken) {
-    const text = String(opaqueToken || '');
+    const text = String(opaqueToken || '').trim();
+    if (!text) return '';
+
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      } catch {}
+    }
+
+    // Fallback visual preview only when offline/CDN unavailable
     const size = 25;
     const matrix = Array.from({ length: size }, () => Array(size).fill(false));
-
     const drawFinder = (r0, c0) => {
       for (let r = 0; r < 7; r++) {
         for (let c = 0; c < 7; c++) {
@@ -132,40 +154,29 @@
     drawFinder(0, 0);
     drawFinder(0, size - 7);
     drawFinder(size - 7, 0);
-
     for (let i = 8; i < size - 8; i++) {
       matrix[6][i] = i % 2 === 0;
       matrix[i][6] = i % 2 === 0;
     }
-
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) {
       h ^= text.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
-    const nextBit = () => {
-      h ^= h << 13;
-      h ^= h >>> 17;
-      h ^= h << 5;
-      return (h & 1) === 1;
-    };
+    const nextBit = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h & 1) === 1; };
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        const inTL = r < 8 && c < 8;
-        const inTR = r < 8 && c >= size - 8;
-        const inBL = r >= size - 8 && c < 8;
-        if (inTL || inTR || inBL || r === 6 || c === 6) continue;
+        if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8) || r === 6 || c === 6) continue;
         matrix[r][c] = nextBit();
       }
     }
-
     let rects = '';
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         if (matrix[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
       }
     }
-    return `<svg viewBox="0 0 ${size} ${size}" width="128" height="128" fill="#050809" role="img" aria-label="Ticket verification QR">${rects}</svg>`;
+    return `<svg viewBox="0 0 ${size} ${size}" width="128" height="128" fill="#050809" role="img" aria-label="Verification code preview (manual token required offline)">${rects}</svg>`;
   }
 
   function downloadCsv(filename, headers, rows) {
@@ -202,6 +213,7 @@
     formatMoney,
     initials,
     formatDateTime,
+    formatHoldRemaining,
     computeCountdown,
     statusBadgeClass,
     statusLabel,

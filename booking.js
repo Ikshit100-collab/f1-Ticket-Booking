@@ -260,7 +260,9 @@
     const { data: raceRows, error } = await sb.from('races').select('*').order('round', { ascending: true });
     if (error) throw error;
     state.schemaMissing = false;
-    state.races = (raceRows || []).map(normalizeRace).filter((r) => r.isPublished || CFG().staffRoles.includes(state.role));
+    state.races = (raceRows || []).map(normalizeRace)
+      .filter((r) => r.isPublished || CFG().staffRoles.includes(state.role))
+      .sort((a, b) => (b.seasonYear - a.seasonYear) || (a.round - b.round));
 
     const { data: seasonRows, error: sErr } = await sb.from('seasons').select('*').order('year', { ascending: false });
     if (sErr) {
@@ -289,29 +291,59 @@
     const tier = race.tiers.find((t) => t.id === tierId);
     if (!tier) throw new Error('Ticket category not found.');
 
+    // Fetch anonymized real-time held seats (migration 003); degrades cleanly if 003 not yet applied
+    let heldSeatsArr = [];
+    let heldGaQty = 0;
+    try {
+      const { data: avail, error: aErr } = await sb.rpc('get_race_seat_availability', { p_race_id: raceId, p_tier_id: tierId });
+      if (!aErr && avail) {
+        heldSeatsArr = Array.isArray(avail.heldSeats?.[tierId]) ? avail.heldSeats[tierId] : [];
+        heldGaQty = Number(avail.heldCounts?.[tierId] || 0);
+      }
+    } catch {}
+
     const bookedSet = new Set(Array.isArray(race.bookedSeats[tierId]) ? race.bookedSeats[tierId] : []);
+    const heldSet = new Set(heldSeatsArr);
     const seats = [];
     if (tier.reserved) {
       for (const row of ['A', 'B', 'C', 'D']) {
         for (let n = 1; n <= 8; n++) {
           const id = `${tier.prefix}-${row}${String(n).padStart(2, '0')}`;
-          seats.push({ id, row, number: n, booked: bookedSet.has(id) });
+          seats.push({ id, row, number: n, booked: bookedSet.has(id), held: !bookedSet.has(id) && heldSet.has(id) });
         }
       }
     }
-    return { raceId, tierId, reserved: Boolean(tier.reserved), remaining: tier.remaining, seats };
+    const effectiveRemaining = tier.reserved
+      ? seats.filter((s) => !s.booked && !s.held).length
+      : Math.max(0, tier.remaining - heldGaQty);
+    return { raceId, tierId, reserved: Boolean(tier.reserved), remaining: effectiveRemaining, seats };
   }
 
-  async function validatePromoCode(code, ticketSubtotal) {
+  async function validatePromoCode(code, ticketSubtotal, raceId = null, tierId = null) {
     const clean = String(code || '').trim().toUpperCase();
     const { data, error } = await sb
       .from('promo_codes')
-      .select('code, type, value, min_subtotal, label, active')
+      .select('code, type, value, min_subtotal, label, active, starts_at, expires_at, max_redemptions, redeemed_count, race_id, tier_id')
       .eq('code', clean)
       .eq('active', true)
       .maybeSingle();
     if (error) throw error;
     if (!data) throw new Error(`Promo code '${clean}' is not active or does not exist.`);
+    if (data.starts_at && Date.now() < new Date(data.starts_at).getTime()) {
+      throw new Error(`Code ${data.code} is not yet active.`);
+    }
+    if (data.expires_at && Date.now() > new Date(data.expires_at).getTime()) {
+      throw new Error(`Code ${data.code} has expired.`);
+    }
+    if (data.max_redemptions != null && Number(data.redeemed_count || 0) >= Number(data.max_redemptions)) {
+      throw new Error(`Code ${data.code} has reached its redemption limit.`);
+    }
+    if (data.race_id && raceId && data.race_id !== raceId) {
+      throw new Error(`Code ${data.code} is not valid for this Grand Prix.`);
+    }
+    if (data.tier_id && tierId && data.tier_id !== tierId) {
+      throw new Error(`Code ${data.code} is not valid for this ticket category.`);
+    }
     if (ticketSubtotal < Number(data.min_subtotal || 0)) {
       throw new Error(`Code ${data.code} requires a ticket subtotal of at least $${data.min_subtotal}.`);
     }
@@ -421,6 +453,19 @@
         const { data } = await sb.from('bookings').select('*').eq('id', id).maybeSingle();
         if (data) { closeModal('modal-dashboard'); openReservationModal(normalizeBooking(data)); }
       },
+      openTicketPassById: async (ticketId) => {
+        try {
+          const { data, error } = await sb.rpc('get_my_ticket_pass', { p_ticket_id: ticketId });
+          if (error) throw error;
+          if (!data || !data.valid) {
+            return toast(`Ticket ${data?.ticketCode || ''} is not valid for entry (${data?.status || data?.bookingStatus || 'UNPAID'}).`, true);
+          }
+          closeModal('modal-dashboard');
+          openTicketPassModal(data);
+        } catch (err) {
+          toast(err.message || 'Unable to load ticket pass (run migration 003 first).', true);
+        }
+      },
       initiatePaymentForBooking: async (id) => {
         const { data } = await sb.from('bookings').select('*').eq('id', id).maybeSingle();
         if (data) await startRazorpayCheckout(normalizeBooking(data));
@@ -446,6 +491,9 @@
     state.role = 'customer';
     state.activeBookings = 0;
     state.wishlist = new Set();
+    closeModal('modal-dashboard');
+    closeModal('modal-admin');
+    closeModal('modal-ticket');
     renderAuthSlot();
     renderRaces();
     toast('Signed out.');
@@ -742,7 +790,7 @@
       const data = await fetchSeatMap(w.raceId, w.tierId);
       w.seatMap = data;
       if (data.remaining > 0 && w.quantity > data.remaining) w.quantity = data.remaining;
-      w.seats = data.reserved ? w.seats.filter((s) => !new Set(data.seats.filter((x) => x.booked).map((x) => x.id)).has(s)).slice(0, w.quantity) : [];
+      w.seats = data.reserved ? w.seats.filter((s) => !new Set(data.seats.filter((x) => x.booked || x.held).map((x) => x.id)).has(s)).slice(0, w.quantity) : [];
     } catch (err) { w.error = err.message; }
     finally { w.loadingSeats = false; renderBookingWizard(); }
   }
@@ -807,10 +855,10 @@
               <div class="track-banner">▼ ILLUSTRATIVE TRACK SIGHTLINE ▼</div>
               <div class="seat-rows">${['A','B','C','D'].map((row) => `
                 <div class="seat-row"><span class="seat-row-lbl">${row}</span>
-                  ${w.seatMap.seats.filter((s) => s.row === row).map((s) => `<button type="button" class="seat-btn ${w.seats.includes(s.id) ? 'is-selected' : ''}" data-seat="${esc(s.id)}" ${s.booked ? 'disabled' : ''}>${String(s.number).padStart(2,'0')}</button>`).join('')}
+                  ${w.seatMap.seats.filter((s) => s.row === row).map((s) => `<button type="button" class="seat-btn ${w.seats.includes(s.id) ? 'is-selected' : (s.held ? 'is-held' : '')}" data-seat="${esc(s.id)}" ${(s.booked || s.held) ? 'disabled' : ''} title="${s.booked ? 'Sold' : (s.held ? 'Temporarily held by another customer' : 'Available')}">${String(s.number).padStart(2,'0')}</button>`).join('')}
                 </div>`).join('')}
               </div>
-              <div class="seat-legend"><span><i class="lg-avail"></i>Available</span><span><i class="lg-sel"></i>Selected</span><span><i class="lg-taken"></i>Sold</span></div>
+              <div class="seat-legend"><span><i class="lg-avail"></i>Available</span><span><i class="lg-sel"></i>Selected</span><span><i class="lg-held"></i>Held</span><span><i class="lg-taken"></i>Sold</span></div>
             </div>` : ''))
         : `<div class="form-info" style="margin:0;">General Admission grants roaming open-zone access with no fixed seat number.</div>`;
 
@@ -897,7 +945,7 @@
       const code = ($('w-promo').value || '').trim().toUpperCase();
       w.promoCode = code; w.promoError = ''; w.promoInfo = null;
       if (!code) return renderBookingWizard();
-      try { w.promoInfo = await validatePromoCode(code, t.ticketSubtotal); toast(`Promo ${w.promoInfo.code} verified.`); }
+      try { w.promoInfo = await validatePromoCode(code, t.ticketSubtotal, w.raceId, w.tierId); toast(`Promo ${w.promoInfo.code} verified.`); }
       catch (err) { w.promoError = err.message; }
       renderBookingWizard();
     });
@@ -943,6 +991,7 @@
       }
 
       const booking = normalizeBooking(data.booking);
+      const holdExpiresAt = data.holdExpiresAt || null;
       state.wizard = null;
       closeModal('modal-booking');
       await refreshAll();
@@ -950,7 +999,7 @@
       if (state.paymentMode !== 'unconfigured') {
         await startRazorpayCheckout(booking);
       } else {
-        openReservationModal(booking);
+        openReservationModal(booking, [], holdExpiresAt);
         toast(`Reservation ${booking.reference} saved as AWAITING PAYMENT (no charge taken).`);
       }
     } catch (err) {
@@ -1008,8 +1057,14 @@
             body: JSON.stringify({ bookingId: booking.id, ...response })
           });
           const vData = await vRes.json();
+          if (vRes.status === 202 && vData.pending) {
+            await refreshAll();
+            toast(vData.message || 'Payment authorized and awaiting final capture.', false);
+            return openReservationModal(booking);
+          }
           if (!vRes.ok) {
-            toast(vData.error || 'Payment verification failed.', true);
+            await refreshAll();
+            toast(vData.message || vData.error || 'Payment verification failed.', true);
             return openReservationModal(booking);
           }
           await refreshAll();
@@ -1025,20 +1080,80 @@
     }
   }
 
+  let holdTimerInterval = null;
+  function clearHoldTimer() {
+    if (holdTimerInterval) { clearInterval(holdTimerInterval); holdTimerInterval = null; }
+  }
+
+  function openTicketPassModal(pass) {
+    clearHoldTimer();
+    const body = $('ticket-modal-body');
+    const title = $('ticket-modal-title');
+    title.textContent = `Digital Ticket — ${pass.ticketCode}`;
+    const hasRealQr = typeof window.qrcode === 'function';
+
+    body.innerHTML = `
+      <div class="eticket">
+        <div class="eticket-main">
+          <div class="eticket-badge">
+            <span class="pulse-dot"></span>
+            <span>${esc(pass.status)}${pass.isTest ? ' · SANDBOX TEST' : ''}</span>
+          </div>
+          <div class="eticket-race">${esc(pass.raceName)}</div>
+          <div class="eticket-circuit">${esc(pass.city)} · ${esc(pass.circuit)}</div>
+          <div class="eticket-grid">
+            <div class="eticket-field"><span>Ticket ID</span><strong>${esc(pass.ticketCode)}</strong></div>
+            <div class="eticket-field"><span>Booking Ref</span><strong>${esc(pass.bookingReference)}</strong></div>
+            <div class="eticket-field"><span>Category</span><strong>${esc(pass.tierName)}</strong></div>
+            <div class="eticket-field"><span>Seat</span><strong>${esc(pass.seatCode)}</strong></div>
+            <div class="eticket-field"><span>Holder</span><strong>${esc(pass.holderName)}</strong></div>
+            <div class="eticket-field"><span>Date</span><strong>${esc(pass.dateLabel)}</strong></div>
+          </div>
+          <p style="font-size:.68rem;color:#84939b;">${esc(CFG().platformDisclosure)}</p>
+        </div>
+        <div class="eticket-stub">
+          ${pass.qrToken
+            ? `<div class="eticket-qr">${U().generateOpaqueQrSvg(pass.qrToken)}</div>
+               <div class="eticket-ref">${esc(pass.ticketCode)}</div>
+               <div style="font-family:var(--font-mono);font-size:.56rem;color:#8f9ea6;">${hasRealQr ? 'SCANNABLE OPAQUE QR' : 'OFFLINE PREVIEW — USE TOKEN'}</div>`
+            : `<div style="font-family:var(--font-mono);font-size:.66rem;color:#fde68a;">Verification token unavailable.</div>`}
+        </div>
+      </div>
+      <div class="ticket-actions" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;margin-top:1.15rem;">
+        <div style="display:flex;gap:.55rem;flex-wrap:wrap;">
+          <button type="button" class="book-btn" id="btn-print-ticket">Print / Save PDF</button>
+          ${pass.qrToken ? `<button type="button" class="btn-secondary-dark" id="btn-copy-token">Copy Token</button>` : ''}
+        </div>
+        <button type="button" class="btn-secondary-dark" id="btn-open-dash-bk">Back to Tickets</button>
+      </div>
+    `;
+    $('btn-print-ticket')?.addEventListener('click', () => window.print());
+    $('btn-copy-token')?.addEventListener('click', () => navigator.clipboard?.writeText(pass.qrToken).then(() => toast('Verification token copied.')));
+    $('btn-open-dash-bk')?.addEventListener('click', () => { closeModal('modal-ticket'); openCustomerDashboard('tickets'); });
+    openModal('modal-ticket');
+  }
+
   // ─── Reservation Summary / Verified Ticket Modal ──────────────────
-  function openReservationModal(booking, issuedTickets = []) {
+  function openReservationModal(booking, issuedTickets = [], holdExpiresAt = null) {
+    clearHoldTimer();
     const body = $('ticket-modal-body');
     const title = $('ticket-modal-title');
     const isConfirmed = booking.status === 'CONFIRMED';
     const firstToken = issuedTickets[0]?.qrToken || null;
+    const hasRealQr = typeof window.qrcode === 'function';
 
     title.textContent = isConfirmed ? 'Booking Confirmed & Tickets Issued' : `Reservation — ${U().statusLabel(booking.status)}`;
 
     const qrBlock = isConfirmed && firstToken
-      ? `<div class="eticket-qr">${U().generateOpaqueQrSvg(firstToken)}</div><div class="eticket-ref">${esc(issuedTickets[0].ticketCode)}</div><div style="font-family:var(--font-mono);font-size:.58rem;color:#8f9ea6;">OPAQUE VERIFICATION TOKEN</div>`
-      : `<div style="padding:1rem;border:1px dashed #3c4846;border-radius:8px;font-family:var(--font-mono);font-size:.66rem;color:#fde68a;">${isConfirmed ? 'View opaque ticket code in My Dashboard → Tickets.' : 'NOT VALID FOR ENTRY<br/>Awaiting verified payment.'}</div>`;
+      ? `<div class="eticket-qr">${U().generateOpaqueQrSvg(firstToken)}</div><div class="eticket-ref">${esc(issuedTickets[0].ticketCode)}</div><div style="font-family:var(--font-mono);font-size:.56rem;color:#8f9ea6;">${hasRealQr ? 'SCANNABLE OPAQUE QR' : 'OFFLINE PREVIEW'}</div>`
+      : `<div style="padding:1rem;border:1px dashed #3c4846;border-radius:8px;font-family:var(--font-mono);font-size:.66rem;color:#fde68a;">${isConfirmed ? 'Open My Dashboard → Tickets to display QR passes.' : 'NOT VALID FOR ENTRY<br/>Awaiting verified payment.'}</div>`;
+
+    const holdBanner = (!isConfirmed && holdExpiresAt && ['AWAITING_PAYMENT', 'PENDING'].includes(booking.status))
+      ? `<div class="hold-timer-banner"><span>SEAT HOLD EXPIRES IN</span><strong id="sa-hold-clock">--:--</strong></div>`
+      : '';
 
     body.innerHTML = `
+      ${holdBanner}
       <div class="eticket" style="${isConfirmed ? '' : 'border-color:#fbbf24;'}">
         <div class="eticket-main">
           <div class="eticket-badge">
@@ -1063,14 +1178,29 @@
         <div style="display:flex;gap:.55rem;flex-wrap:wrap;">
           <button type="button" class="book-btn" id="btn-print-ticket">Print / Save PDF</button>
           <button type="button" class="btn-secondary-dark" id="btn-copy-ref">Copy Ref</button>
+          ${!isConfirmed && state.paymentMode !== 'unconfigured' && ['AWAITING_PAYMENT', 'PAYMENT_FAILED'].includes(booking.status)
+            ? `<button type="button" class="book-btn" id="btn-retry-pay">Pay Now</button>` : ''}
         </div>
         <button type="button" class="btn-secondary-dark" id="btn-open-dash-bk">My Dashboard</button>
       </div>
     `;
 
+    if (holdExpiresAt && $('sa-hold-clock')) {
+      const updateClock = () => {
+        const el = $('sa-hold-clock');
+        if (!el) return clearHoldTimer();
+        const r = U().formatHoldRemaining(holdExpiresAt);
+        el.textContent = r ? r.label : '--:--';
+        if (r?.expired) clearHoldTimer();
+      };
+      updateClock();
+      holdTimerInterval = setInterval(updateClock, 1000);
+    }
+
     $('btn-print-ticket').addEventListener('click', () => window.print());
     $('btn-copy-ref').addEventListener('click', () => navigator.clipboard?.writeText(booking.reference).then(() => toast(`Copied ${booking.reference}`)));
-    $('btn-open-dash-bk').addEventListener('click', () => { closeModal('modal-ticket'); openCustomerDashboard('bookings'); });
+    $('btn-retry-pay')?.addEventListener('click', () => startRazorpayCheckout(booking));
+    $('btn-open-dash-bk').addEventListener('click', () => { clearHoldTimer(); closeModal('modal-ticket'); openCustomerDashboard('bookings'); });
     openModal('modal-ticket');
   }
 

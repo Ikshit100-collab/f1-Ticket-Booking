@@ -4,7 +4,7 @@
 
   const U = () => window.SA_UTILS;
 
-  async function openRaceDetail(race, { sb, user, isWishlisted, onToggleWishlist, onBookRace, openModal, closeModal }) {
+  async function openRaceDetail(race, { sb, isWishlisted, onToggleWishlist, onBookRace, openModal, closeModal }) {
     const body = document.getElementById('race-detail-body');
     const eyebrow = document.getElementById('race-detail-eyebrow');
     const title = document.getElementById('race-detail-title');
@@ -19,19 +19,26 @@
 
     let sessions = [];
     let circuitInfo = null;
+    let liveTiming = { status: 'UNAVAILABLE', message: 'No licensed live timing API provider is configured on this deployment.' };
 
+    const tasks = [];
     if (sb) {
-      try {
-        const [{ data: sessData }, { data: cData }] = await Promise.all([
-          sb.from('race_sessions').select('*').eq('race_id', race.id).order('starts_at', { ascending: true }),
-          race.circuitId
-            ? sb.from('circuits').select('*').eq('id', race.circuitId).maybeSingle()
-            : Promise.resolve({ data: null })
-        ]);
-        sessions = sessData || [];
-        circuitInfo = cData || null;
-      } catch {}
+      tasks.push(
+        sb.from('race_sessions').select('*').eq('race_id', race.id).order('starts_at', { ascending: true })
+          .then(({ data }) => { sessions = data || []; }).catch(() => {})
+      );
+      if (race.circuitId) {
+        tasks.push(
+          sb.from('circuits').select('*').eq('id', race.circuitId).maybeSingle()
+            .then(({ data }) => { circuitInfo = data || null; }).catch(() => {})
+        );
+      }
     }
+    tasks.push(
+      fetch('/api/races/live-timing').then((r) => r.ok ? r.json() : null)
+        .then((d) => { if (d && d.status) liveTiming = d; }).catch(() => {})
+    );
+    await Promise.all(tasks);
 
     const countdown = u.computeCountdown(race.eventStart || (race.isoDate ? `${race.isoDate}T14:00:00Z` : null), race.eventEnd);
     const isSample = race.dataSource === 'sample_seed' || !race.dataSource;
@@ -52,15 +59,24 @@
             <span class="session-time">${u.formatDateTime(s.starts_at, race.timezone)}</span>
             <span class="status-pill ${u.statusBadgeClass(s.status)}">${u.esc(s.status)}</span>
           </div>`).join('')}</div>`
-      : `<div class="form-info" style="margin:0;">Session timetable has not been imported from a verified calendar source yet. Check back or contact support before planning travel.</div>`;
+      : `<div class="form-info" style="margin:0;">Session timetable has not been imported from a verified calendar source yet. Confirm weekend timings directly before planning travel.</div>`;
 
-    const travelHtml = circuitInfo && (circuitInfo.airport_info || circuitInfo.transport_info || circuitInfo.parking_info)
+    const travelHtml = circuitInfo && (circuitInfo.airport_info || circuitInfo.transport_info || circuitInfo.parking_info || circuitInfo.travel_guidance)
       ? `<div class="detail-info-grid">
           ${circuitInfo.airport_info ? `<div><span>Airport</span><p>${u.esc(circuitInfo.airport_info)}</p></div>` : ''}
           ${circuitInfo.transport_info ? `<div><span>Transport</span><p>${u.esc(circuitInfo.transport_info)}</p></div>` : ''}
           ${circuitInfo.parking_info ? `<div><span>Parking</span><p>${u.esc(circuitInfo.parking_info)}</p></div>` : ''}
+          ${circuitInfo.travel_guidance ? `<div><span>Guidance</span><p>${u.esc(circuitInfo.travel_guidance)}</p></div>` : ''}
         </div>`
-      : `<div style="font-size:.82rem;color:#8f9ea6;">Travel, airport, and hotel guidance will appear here once verified circuit guides are attached in the Admin Dashboard. Silver Arrow does not bundle flights or hotels.</div>`;
+      : `<div style="font-size:.82rem;color:#8f9ea6;">Travel, airport, and hotel guidance will appear here once verified circuit guides are attached in the Admin Portal. Silver Arrow does not sell flights or hotels.</div>`;
+
+    const previewHtml = circuitInfo?.preview_360_url
+      ? `<div class="detail-section"><div class="field-label">Circuit Preview</div><a href="${u.esc(circuitInfo.preview_360_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary-dark">Open Licensed 360° Preview ↗</a></div>`
+      : (circuitInfo?.preview_image_url
+        ? `<div class="detail-section"><div class="field-label">Circuit Preview</div><img src="${u.esc(circuitInfo.preview_image_url)}" alt="${u.esc(race.circuit)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:8px;border:1px solid #26302e;" /></div>`
+        : '');
+
+    const timingTone = liveTiming.status === 'CONNECTED' ? 'status-available' : 'status-soldout';
 
     body.innerHTML = `
       <div class="detail-hero-strip">
@@ -75,6 +91,8 @@
       </div>
 
       ${isSample ? `<div class="sample-banner"><strong>DATA SOURCE NOTICE:</strong> ${u.esc(race.sourceAttribution || 'Sample race catalogue entry — verify dates and schedules against an official FIA/Formula 1 calendar before live ticket sales.')}</div>` : ''}
+
+      ${previewHtml}
 
       <div class="detail-section">
         <div class="field-label">Ticket Categories &amp; Availability</div>
@@ -100,8 +118,8 @@
       <div class="detail-section">
         <div class="field-label">Live Timing Feed</div>
         <div style="font-size:.82rem;color:#8f9ea6;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.75rem;border:1px dashed #2d3836;border-radius:8px;">
-          <span>No licensed live timing API provider is configured on this deployment.</span>
-          <span class="status-pill status-soldout">UNAVAILABLE</span>
+          <span>${u.esc(liveTiming.message || (liveTiming.status === 'CONNECTED' ? 'Connected to configured timing feed.' : 'Unavailable'))}</span>
+          <span class="status-pill ${timingTone}">${u.esc(liveTiming.status)}</span>
         </div>
       </div>
 

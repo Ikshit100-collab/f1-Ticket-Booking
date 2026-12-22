@@ -12,6 +12,7 @@ const {
 
 // Server-side payment order creation (Razorpay).
 // Reads authoritative booking total directly from Supabase — never trusts browser amounts.
+// Safe to retry: reuses an existing open CREATED order if amount/currency still match.
 module.exports = async function handler(req, res) {
   if ((req.method || '').toUpperCase() !== 'POST') {
     return sendJson(res, 405, { error: 'Method not allowed.' });
@@ -42,6 +43,9 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 400, { error: 'Invalid booking ID.' });
     }
 
+    // Expire stale holds first so expired reservations cannot silently start new orders
+    await supabaseServiceFetch('/rest/v1/rpc/release_expired_holds', { method: 'POST', body: {} }).catch(() => {});
+
     const rows = await supabaseServiceFetch(`/rest/v1/bookings?select=*&id=eq.${encodeURIComponent(bookingId)}&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
     const booking = Array.isArray(rows) ? rows[0] : null;
     if (!booking) return sendJson(res, 404, { error: 'Booking not found.' });
@@ -49,14 +53,48 @@ module.exports = async function handler(req, res) {
     if (booking.status === 'CONFIRMED') {
       return sendJson(res, 409, { error: 'Booking is already paid and confirmed.' });
     }
-    if (!['PENDING', 'AWAITING_PAYMENT', 'PAYMENT_FAILED'].includes(booking.status)) {
+    if (booking.status === 'EXPIRED') {
+      return sendJson(res, 409, { error: 'Seat hold expired before payment started. Please start a new reservation.', code: 'HOLD_EXPIRED' });
+    }
+    if (!['PENDING', 'AWAITING_PAYMENT', 'PAYMENT_FAILED', 'PAYMENT_PROCESSING'].includes(booking.status)) {
       return sendJson(res, 409, { error: `Cannot start payment for booking in status ${booking.status}.` });
+    }
+
+    // Verify associated seat hold is still active if present
+    if (booking.hold_id) {
+      const holdRows = await supabaseServiceFetch(`/rest/v1/seat_holds?select=status,expires_at&id=eq.${encodeURIComponent(booking.hold_id)}&limit=1`);
+      const hold = Array.isArray(holdRows) ? holdRows[0] : null;
+      if (hold && (hold.status !== 'ACTIVE' || new Date(hold.expires_at).getTime() <= Date.now())) {
+        return sendJson(res, 409, { error: 'Your 10-minute seat hold has expired. Please re-select seats.', code: 'HOLD_EXPIRED' });
+      }
     }
 
     const amountMinor = Math.round(Number(booking.total) * 100);
     const currency = String(booking.currency || 'USD').toUpperCase();
-    const authHeader = 'Basic ' + Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64');
 
+    if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
+      return sendJson(res, 400, { error: 'Invalid booking total.' });
+    }
+
+    // Reuse an existing open Razorpay order for the same booking & amount to prevent duplicates
+    const existingOrders = await supabaseServiceFetch(
+      `/rest/v1/payments?select=provider_order_id,amount_minor,currency,status&booking_id=eq.${encodeURIComponent(booking.id)}&provider=eq.razorpay&status=eq.CREATED&order=created_at.desc&limit=1`
+    );
+    const openOrder = Array.isArray(existingOrders) ? existingOrders[0] : null;
+    if (openOrder && openOrder.provider_order_id && Number(openOrder.amount_minor) === amountMinor && String(openOrder.currency).toUpperCase() === currency) {
+      return sendJson(res, 200, {
+        provider: 'razorpay',
+        keyId: rzp.keyId,
+        orderId: openOrder.provider_order_id,
+        amount: amountMinor,
+        currency,
+        reference: booking.reference,
+        isTest: rzp.isTest,
+        reused: true
+      });
+    }
+
+    const authHeader = 'Basic ' + Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64');
     const orderRes = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: {
@@ -94,10 +132,13 @@ module.exports = async function handler(req, res) {
       }
     });
 
-    await supabaseServiceFetch(`/rest/v1/bookings?id=eq.${encodeURIComponent(booking.id)}`, {
-      method: 'PATCH',
-      body: { status: 'PAYMENT_PROCESSING', updated_at: new Date().toISOString() }
-    });
+    // Keep booking in AWAITING_PAYMENT until Razorpay notifies processing/captured so user can safely retry
+    if (booking.status === 'PENDING' || booking.status === 'PAYMENT_FAILED') {
+      await supabaseServiceFetch(`/rest/v1/bookings?id=eq.${encodeURIComponent(booking.id)}`, {
+        method: 'PATCH',
+        body: { status: 'AWAITING_PAYMENT', updated_at: new Date().toISOString() }
+      });
+    }
 
     return sendJson(res, 200, {
       provider: 'razorpay',

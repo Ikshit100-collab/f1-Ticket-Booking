@@ -18,22 +18,26 @@ Independent Formula 1 Grand Prix ticket-booking platform preserving the **156-fr
 - **Authoritative Database & Auth:** Supabase PostgreSQL + Supabase Auth (versioned migrations in `supabase/migrations/`). The legacy `/tmp` JSON-file mock database in `api/index.js` has been retired (`410 Gone`).
 - **Serverless Backend (`api/`):** Stateless Vercel Node.js functions:
   - `GET /api/health` — Public boolean integration readiness probe (no secrets).
-  - `POST /api/payments/create-order` — Creates Razorpay order using authoritative DB booking total.
+  - `POST /api/payments/create-order` — Creates (or safely reuses) Razorpay order using authoritative DB booking total & active hold check.
   - `POST /api/payments/verify` — Verifies HMAC-SHA256 signature & provider capture state, then calls `service_role`-only `confirm_paid_booking` RPC.
-  - `POST /api/webhooks/razorpay` — Raw-body verified, idempotent webhook handler (`payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`).
+  - `POST /api/webhooks/razorpay` — Raw-body verified, idempotent webhook handler (`payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`).
   - `POST /api/tickets/verify` — Staff-only QR verification & atomic check-in.
+  - `POST /api/tickets/pass` — Owner-only opaque QR ticket pass retrieval.
   - `POST /api/admin/refund` — Admin-only refund initiation (stays `PENDING` until provider confirms).
+  - `GET /api/races/live-timing` — Honest live-timing adapter (`UNAVAILABLE` when unconfigured).
+  - `POST /api/races/calendar-sync` — Admin-only official calendar feed adapter (`503` when unconfigured).
 
 ---
 
 ## Required Setup Steps
 
 ### 1. Apply Supabase Database Migrations
-Run in **Supabase Dashboard → SQL Editor → New query**:
+Run in **Supabase Dashboard → SQL Editor → New query** (in order):
 1. Baseline (if starting on a fresh project): [`supabase/migrations/001_initial_legacy.sql`](supabase/migrations/001_initial_legacy.sql)
 2. Production upgrade (safe & idempotent on existing projects): [`supabase/migrations/002_production_upgrade.sql`](supabase/migrations/002_production_upgrade.sql)
+3. Critical bugfixes & hardening: [`supabase/migrations/003_bugfixes_and_hardening.sql`](supabase/migrations/003_bugfixes_and_hardening.sql)
 
-This creates/upgrades `user_roles`, `seasons`, `circuits`, `races`, `race_sessions`, `ticket_categories`, `grandstands`, `seats`, `inventory`, `seat_holds`, `bookings`, `booking_items`, `tickets`, `payments`, `webhook_events`, `refunds`, `promo_codes`, `promo_redemptions`, `wishlists`, `notifications`, `support_tickets`, `support_messages`, `audit_logs`, `email_logs`, and `admin_activity`.
+This creates/upgrades `user_roles`, `seasons`, `circuits`, `races`, `race_sessions`, `ticket_categories`, `grandstands`, `seats`, `inventory`, `seat_holds`, `bookings`, `booking_items`, `tickets`, `ticket_secrets`, `payments`, `webhook_events`, `refunds`, `promo_codes`, `promo_redemptions`, `wishlists`, `notifications`, `support_tickets`, `support_messages`, `audit_logs`, `email_logs`, and `admin_activity`.
 
 Legacy demo promo codes (`PETRONAS15`, `SILVER10`, `W16VIP`) are automatically **disabled** (`active = false`, `is_demo = true`).
 

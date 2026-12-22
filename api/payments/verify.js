@@ -9,6 +9,7 @@ const {
   supabaseServiceFetch,
   verifyRazorpaySignature
 } = require('../_lib/supabase');
+const { sendEmail } = require('../_lib/email');
 
 // Verifies Razorpay checkout signature server-side & confirms payment via service_role RPC.
 module.exports = async function handler(req, res) {
@@ -34,8 +35,8 @@ module.exports = async function handler(req, res) {
     const paymentId = String(body.razorpay_payment_id || '').trim();
     const signature = String(body.razorpay_signature || '').trim();
 
-    if (!bookingId || !orderId || !paymentId || !signature) {
-      return sendJson(res, 400, { error: 'Missing required payment verification fields.' });
+    if (!/^[0-9a-f-]{36}$/i.test(bookingId) || !orderId || !paymentId || !signature) {
+      return sendJson(res, 400, { error: 'Missing or invalid payment verification fields.' });
     }
 
     const ok = verifyRazorpaySignature(`${orderId}|${paymentId}`, signature, rzp.keySecret);
@@ -47,14 +48,32 @@ module.exports = async function handler(req, res) {
     const booking = Array.isArray(rows) ? rows[0] : null;
     if (!booking) return sendJson(res, 404, { error: 'Booking not found.' });
 
-    // Confirm captured amount/currency directly with Razorpay API
+    // Confirm captured amount/currency/order directly with Razorpay API
     const authHeader = 'Basic ' + Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64');
     const payRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
       headers: { Authorization: authHeader }
     });
     const payData = await payRes.json();
-    if (!payRes.ok || payData.order_id !== orderId || !['captured', 'authorized'].includes(payData.status)) {
-      return sendJson(res, 400, { error: 'Payment could not be verified as captured with the provider.' });
+    if (!payRes.ok || payData.order_id !== orderId) {
+      return sendJson(res, 400, { error: 'Payment order mismatch with provider.' });
+    }
+
+    const expectedMinor = Math.round(Number(booking.total) * 100);
+    if (Number(payData.amount) !== expectedMinor || String(payData.currency || '').toUpperCase() !== String(booking.currency || 'USD').toUpperCase()) {
+      return sendJson(res, 400, { error: 'Payment amount or currency mismatch.' });
+    }
+
+    if (payData.status !== 'captured') {
+      await supabaseServiceFetch(`/rest/v1/bookings?id=eq.${encodeURIComponent(booking.id)}`, {
+        method: 'PATCH',
+        body: { status: 'PAYMENT_PROCESSING', updated_at: new Date().toISOString() }
+      }).catch(() => {});
+      return sendJson(res, 202, {
+        ok: false,
+        pending: true,
+        status: payData.status,
+        message: 'Payment is authorized/processing and awaiting final capture confirmation from the payment provider.'
+      });
     }
 
     const result = await supabaseServiceFetch('/rest/v1/rpc/confirm_paid_booking', {
@@ -69,6 +88,28 @@ module.exports = async function handler(req, res) {
         p_is_test: rzp.isTest
       }
     });
+
+    if (result?.conflict) {
+      return sendJson(res, 409, {
+        ok: false,
+        conflict: true,
+        reason: result.reason,
+        message: 'Seats were sold after your hold expired. Your payment is recorded and a refund request has been queued.'
+      });
+    }
+
+    if (!result?.alreadyConfirmed && result?.booking?.holder_email) {
+      await sendEmail({
+        userId: user.id,
+        to: result.booking.holder_email,
+        subject: `Silver Arrow Booking Confirmed — ${result.booking.reference}`,
+        template: 'booking_confirmed',
+        html: `<h2>Booking Confirmed${rzp.isTest ? ' (SANDBOX TEST)' : ''}</h2>
+               <p>Reference: <strong>${result.booking.reference}</strong></p>
+               <p>Event: ${result.booking.race_name} (${result.booking.date_label})</p>
+               <p>Tickets issued: ${result.booking.quantity}. Sign in to My Dashboard → Tickets to view your verifiable digital passes.</p>`
+      }).catch(() => {});
+    }
 
     return sendJson(res, 200, { ok: true, ...result });
   } catch (err) {
