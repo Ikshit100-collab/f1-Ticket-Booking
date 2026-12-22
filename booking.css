@@ -228,17 +228,62 @@ body.modal-open {
 }
 
 .bo-input,
+.bo-select,
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+input[type="month"],
+textarea,
+select {
+  color-scheme: dark;
+  background-color: #0b1013 !important;
+  color: #f4f7f9 !important;
+  caret-color: #00d2be;
+  -webkit-text-fill-color: #f4f7f9;
+}
+
+.bo-input,
 .bo-select {
   width: 100%;
-  background: #090c0d;
-  border: 1px solid #2a3230;
+  background: #0b1013 !important;
+  border: 1px solid #2e3b39;
   border-radius: 4px;
-  color: #f2f5f7;
+  color: #f4f7f9 !important;
   font-family: "Commissioner", "Inter", sans-serif;
   font-size: 0.88rem;
   padding: 0.6rem 0.85rem;
   outline: none;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bo-input::placeholder,
+.bo-select::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: #7d909a !important;
+  -webkit-text-fill-color: #7d909a;
+  opacity: 1;
+}
+
+select option,
+select optgroup {
+  background-color: #0b1013;
+  color: #f4f7f9;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #f4f7f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #0b1013 inset !important;
+  box-shadow: 0 0 0 1000px #0b1013 inset !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 .search-wrap .bo-input {
@@ -247,15 +292,22 @@ body.modal-open {
 
 .bo-select {
   width: auto;
-  min-width: 190px;
-  padding-right: 2rem;
+  min-width: 165px;
+  padding-right: 1.75rem;
   cursor: pointer;
+}
+
+.smart-finder-grid .bo-select,
+.smart-finder-grid input {
+  width: 100%;
+  min-width: 0;
 }
 
 .bo-input:focus,
 .bo-select:focus {
   border-color: #00d2be;
-  box-shadow: 0 0 0 3px rgba(0, 210, 190, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 210, 190, 0.18);
+  background-color: #0e1519 !important;
 }
 
 .promo-ticker {
