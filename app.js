@@ -43,6 +43,7 @@
   const images = new Array(TOTAL_FRAMES + 1);
   const loaded = new Array(TOTAL_FRAMES + 1).fill(false);
   let loadedCount = 0;
+  let failedCount = 0;
   let loaderDismissed = false;
 
   let viewportW = 0;
@@ -221,24 +222,27 @@
   }
 
   function updateLoadProgress() {
-    const pct = Math.round((loadedCount / TOTAL_FRAMES) * 100);
+    const settled = loadedCount + failedCount;
+    const pct = Math.round((settled / TOTAL_FRAMES) * 100);
     loaderBar.style.width = `${pct}%`;
-    loaderCount.textContent = `${padFrame(loadedCount)} / ${TOTAL_FRAMES} FRAMES`;
+    loaderCount.textContent = failedCount > 0
+      ? `${padFrame(loadedCount)} / ${TOTAL_FRAMES} LOADED (${failedCount} MISSING)`
+      : `${padFrame(loadedCount)} / ${TOTAL_FRAMES} FRAMES`;
     loaderPercent.textContent = `${pct}%`;
     loaderProgressbar.setAttribute('aria-valuenow', String(pct));
-    scrubBuffer.style.width = `${pct}%`;
+    scrubBuffer.style.width = `${Math.round((loadedCount / TOTAL_FRAMES) * 100)}%`;
 
-    if (!loaderDismissed && loaded[1] && (loadedCount >= INITIAL_READY_THRESHOLD || loadedCount === TOTAL_FRAMES)) {
+    if (!loaderDismissed && ((loaded[1] && settled >= INITIAL_READY_THRESHOLD) || settled >= TOTAL_FRAMES)) {
       loaderDismissed = true;
       document.body.classList.remove('is-loading');
       loader.classList.add('is-done');
       drawFrame(getCurrentFrameIndex(), true);
     }
 
-    if (loaderDismissed && loadedCount < TOTAL_FRAMES) {
+    if (loaderDismissed && settled < TOTAL_FRAMES) {
       bufferPill.classList.remove('is-hidden');
       bufferText.textContent = `Caching ${loadedCount}/${TOTAL_FRAMES} (${pct}%)`;
-    } else if (loadedCount === TOTAL_FRAMES) {
+    } else if (settled >= TOTAL_FRAMES) {
       bufferPill.classList.add('is-hidden');
     }
   }
@@ -255,8 +259,10 @@
           loaded[index] = true;
           loadedCount++;
           if (index === 1) drawFrame(1, true);
-          updateLoadProgress();
+        } else {
+          failedCount++;
         }
+        updateLoadProgress();
         resolve();
       };
 

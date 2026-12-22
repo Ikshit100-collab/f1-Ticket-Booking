@@ -1402,3 +1402,331 @@ body.modal-open {
     color: #444 !important;
   }
 }
+
+/* ─── Upgrade: Race Details, Customer Dashboard & Admin Portal ────── */
+.dash-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding: 0.3rem;
+  margin-bottom: 1.25rem;
+  background: #090c0d;
+  border: 1px solid #242b29;
+  border-radius: 8px;
+}
+
+.dash-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #98a6af;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.5rem 0.85rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.dash-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dash-tab.is-active {
+  background: #00d2be;
+  color: #041211;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.kpi-card {
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid #26302e;
+  background: #121719;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kpi-card span {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8f9ea6;
+}
+
+.kpi-card strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.45rem;
+  color: #00d2be;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #252e2c;
+  background: #121719;
+}
+
+.empty-box {
+  padding: 2rem 1.25rem;
+  text-align: center;
+  border: 1px dashed #2a3230;
+  border-radius: 8px;
+  color: #98a6af;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #252e2c;
+  border-radius: 8px;
+  background: #101517;
+}
+
+.sa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  color: #d8e2e6;
+}
+
+.sa-table th,
+.sa-table td {
+  padding: 0.68rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid #1e2625;
+  vertical-align: top;
+}
+
+.sa-table th {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #00d2be;
+  background: #0c1012;
+}
+
+.sa-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.mini-tag {
+  display: inline-block;
+  padding: 0.12rem 0.4rem;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c5d1d6;
+}
+
+.sample-banner {
+  padding: 0.72rem 0.95rem;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin-bottom: 1.15rem;
+}
+
+.detail-hero-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 10px;
+  border: 1px solid #26302e;
+  background: linear-gradient(135deg, rgba(0, 210, 190, 0.09), rgba(10, 14, 16, 0.9));
+  margin-bottom: 1rem;
+}
+
+.detail-loc {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.detail-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #9cb0b8;
+  margin-top: 0.25rem;
+}
+
+.countdown-box {
+  text-align: right;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(0, 210, 190, 0.35);
+}
+
+.countdown-box span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  color: #00d2be;
+}
+
+.countdown-box strong {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-section {
+  margin-bottom: 1.25rem;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.session-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  border: 1px solid #222b29;
+  background: #101517;
+  font-size: 0.82rem;
+}
+
+.session-type {
+  font-weight: 600;
+  color: #fff;
+}
+
+.session-time {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #9cb0b8;
+}
+
+.detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.detail-info-grid span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: #00d2be;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.detail-info-grid p {
+  font-size: 0.82rem;
+  color: #c5d1d6;
+  line-height: 1.45;
+}
+
+.msg-bubble {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  border: 1px solid #242e2c;
+  background: #13191b;
+}
+
+.msg-bubble.is-me {
+  border-color: rgba(0, 210, 190, 0.35);
+  background: rgba(0, 210, 190, 0.08);
+}
+
+.msg-meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8f9ea6;
+  margin-bottom: 0.2rem;
+}
+
+.wl-btn {
+  appearance: none;
+  border: 1px solid #2e3836;
+  background: rgba(9, 13, 15, 0.7);
+  color: #c5d1d6;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.wl-btn:hover,
+.wl-btn.is-saved {
+  border-color: #e11d48;
+  color: #fb7185;
+}
+
+.chip-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #98a6af;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.chip-btn.is-active {
+  background: rgba(0, 210, 190, 0.16);
+  border-color: #00d2be;
+  color: #00d2be;
+}
+
+.platform-disclosure {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #84939b;
+  letter-spacing: 0.04em;
+  margin-top: 0.4rem;
+}

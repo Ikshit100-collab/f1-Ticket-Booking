@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>F1 Scroll Sequence — Silver Arrow</title>
-  <meta name="description" content="Interactive 156-frame scroll-driven Formula 1 cinematic sequence." />
+  <title>Silver Arrow — Grand Prix Ticket Booking</title>
+  <meta name="description" content="Independent Formula 1 Grand Prix ticket-booking platform with 156-frame interactive racing backdrop, live seat inventory, secure checkout, and verifiable digital tickets." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307090b'/%3E%3Cpath d='M6 21L13 11h13l-3 4h-7l-4 6z' fill='%2300d2be'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -213,14 +213,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-line"></span>
-            <span>OFFICIAL 2026 BOX OFFICE // LIVE SEAT INVENTORY</span>
+            <span>SILVER ARROW // INDEPENDENT GRAND PRIX TICKETING</span>
           </div>
           <h1 class="hero-title">
             BOOK YOUR<br />
             <span>F1</span> GRAND PRIX
           </h1>
           <p class="hero-desc">
-            Official Formula 1 ticket booking for the 2026 season. Reserve your exact grandstand seat on an interactive track map and receive instant digital QR e-tickets.
+            Independent Grand Prix ticket-booking platform. Browse seasons, compare ticket tiers, reserve seats on an illustrative track map, and manage bookings in one dashboard.
           </p>
           <div class="hero-cta-row">
             <a href="#calendar" class="primary-btn hero-cta-link">
@@ -233,11 +233,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <button type="button" id="hero-cta-auth" class="hero-secondary-btn">Sign In / Register</button>
           </div>
           <div class="hero-trust-strip">
-            <span><strong>9</strong> Global Circuits</span>
+            <span>Season-Aware Catalogue</span>
             <span class="trust-sep">·</span>
-            <span>Live Seat Maps</span>
+            <span>Atomic Seat Holds</span>
             <span class="trust-sep">·</span>
-            <span>Instant QR E-Tickets</span>
+            <span>Server-Verified Pricing</span>
             <span class="trust-sep">·</span>
             <span>Move cursor to shift car</span>
           </div>
@@ -259,7 +259,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
             <div class="flex flex-col gap-gutter-sm">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">OFFICIAL BOX OFFICE // 2026 WORLD CHAMPIONSHIP</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">SILVER ARROW // RACE CALENDAR &amp; TICKETS</span>
               <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase">
                 BOOK GRAND PRIX TICKETS
               </h2>
@@ -285,7 +285,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-              <span id="race-count-label" class="font-mono text-xs text-on-surface-variant uppercase">9 Rounds</span>
+              <span id="race-count-label" class="font-mono text-xs text-on-surface-variant uppercase">Loading…</span>
+              <select id="race-season" class="bo-select" aria-label="Filter by season">
+                <option value="all">All Seasons</option>
+              </select>
+              <select id="race-avail" class="bo-select" aria-label="Filter by availability">
+                <option value="all">All Availability</option>
+                <option value="available">Available Only</option>
+                <option value="limited">Limited / Fast Selling</option>
+              </select>
               <select id="race-sort" class="bo-select" aria-label="Sort races">
                 <option value="round">Sort: Round Order</option>
                 <option value="price-asc">Price: Low → High</option>
@@ -295,16 +303,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <div class="promo-ticker">
-            <span>ACTIVE PROMO CODES:</span>
-            <span class="promo-chip">PETRONAS15</span>
-            <span>15% off</span>
-            <span>·</span>
-            <span class="promo-chip">SILVER10</span>
-            <span>10% off</span>
-            <span>·</span>
-            <span class="promo-chip">W16VIP</span>
-            <span>$100 off $500+</span>
+          <div id="calendar-data-notice" class="promo-ticker" style="border-style:solid;border-color:rgba(255,255,255,0.12);background:rgba(12,17,20,0.65);">
+            <span>Have an authorised promotion code? Apply it in Step 2 of checkout. Demo codes are disabled until activated by an administrator.</span>
           </div>
 
           <div id="race-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
@@ -465,8 +465,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <circle cx="20" cy="20" r="2.2" fill="#00D2BE"></circle>
             </svg>
             <div class="flex flex-col">
-              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase">MERCEDES-AMG PETRONAS F1</span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 ALL RIGHTS RESERVED</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface uppercase">SILVER ARROW TICKETING</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">© <span id="footer-year">2026</span> INDEPENDENT PLATFORM · NOT AFFILIATED WITH F1, FIA, OR TEAMS</span>
             </div>
           </div>
 
@@ -551,11 +551,58 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <!-- Race Detail Modal -->
+  <div id="modal-race-detail" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="race-detail-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow" id="race-detail-eyebrow">GRAND PRIX DETAILS</span>
+          <h2 id="race-detail-title" class="modal-title">Race Weekend</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-race-detail" aria-label="Close">×</button>
+      </div>
+      <div id="race-detail-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Customer Dashboard Modal -->
+  <div id="modal-dashboard" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dashboard-modal-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">SILVER ARROW // CUSTOMER PORTAL</span>
+          <h2 id="dashboard-modal-title" class="modal-title">My Account &amp; Dashboard</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-dashboard" aria-label="Close">×</button>
+      </div>
+      <div id="dashboard-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Protected Admin Portal Modal -->
+  <div id="modal-admin" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" hidden>
+    <div class="modal-dialog is-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">RESTRICTED // STAFF &amp; ADMIN CONSOLE</span>
+          <h2 id="admin-modal-title" class="modal-title">Silver Arrow Admin Portal</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-admin" aria-label="Close">×</button>
+      </div>
+      <div id="admin-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="supabase-config.js" defer></script>
+  <script src="src/core/config.js" defer></script>
+  <script src="src/utils/format.js" defer></script>
+  <script src="src/races/race-detail.js" defer></script>
+  <script src="src/dashboard/customer-dashboard.js" defer></script>
+  <script src="src/admin/admin-portal.js" defer></script>
   <script src="app.js" defer></script>
   <script src="booking.js" defer></script>
 </body>
